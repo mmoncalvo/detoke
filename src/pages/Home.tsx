@@ -73,6 +73,7 @@ export default function Home() {
             <form
               className="relative mt-8 flex w-full cursor-text text-left md:max-w-xl items-center gap-2 rounded-xl bg-card border-2 border-input p-1.5 shadow-2xl shadow-black/25 "
               role="search"
+              autoComplete="off"
               onSubmit={(e) => { e.preventDefault(); navigate(`/explorar?search=${encodeURIComponent(query)}`); }}
               onClick={(e) => {
                 // Any empty spot of the box puts the cursor in the field.
@@ -88,6 +89,8 @@ export default function Home() {
                 type="text"
                 name="detoke-home-query"
                 {...NO_AUTOFILL}
+                // Plain "off" (after the spread) is what Chrome and Safari honor for their history dropdown.
+                autoComplete="off"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="¿Qué estás buscando?"
