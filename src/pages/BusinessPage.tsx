@@ -1,5 +1,5 @@
 import { AtSign, Bike, Clock, CreditCard, Globe, MapPin, MessageCircle, PackageOpen, Search, Share2, Store } from 'lucide-react';
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { DAYS, DAY_LABELS, fold, formatDayHours, PAYMENT_LABELS, todayKey } from '@shared/business';
@@ -77,6 +77,8 @@ export default function BusinessPage() {
   const tagsRef = useRef<HTMLElement>(null);
   const stickyHeightRef = useRef(0);
   stickyHeightRef.current = stickyHeight;
+  const listRef = useRef<HTMLDivElement>(null);
+  const keepListTopRef = useRef(false);
   useTitle(business?.name);
 
   const sections = useMemo(() => {
@@ -225,7 +227,23 @@ export default function BusinessPage() {
     };
   }, [business, openProductId, slug]);
 
+  // Filtering while reading the catalog (sticky bar pinned) shrinks the list, and the browser would clamp
+  // the scroll and throw the page up. Instead the sticky bar stays put and the filtered list starts right
+  // under it, as if its content had been swapped in place. Runs before paint, so nothing jumps on screen.
+  // The bar is measured live: it loses the tags row when a single section is left.
+  const listTop = () => (listRef.current ? listRef.current.getBoundingClientRect().top + window.scrollY - (64 + (stickyRef.current?.offsetHeight ?? 0)) : 0);
+  const changeFilter = (apply: () => void) => {
+    keepListTopRef.current = window.scrollY > listTop() + 1;
+    apply();
+  };
+  useLayoutEffect(() => {
+    if (!keepListTopRef.current) return;
+    keepListTopRef.current = false;
+    window.scrollTo({ top: listTop(), behavior: 'instant' });
+  }, [sections]);
+
   const scrollMargin = `calc(64px + ${stickyHeight}px)`;
+  const filtering = saleOnly || search.trim() !== '';
 
   if (loading && !business) {
     return (
@@ -283,10 +301,10 @@ export default function BusinessPage() {
               <div className="flex items-center gap-4">
                 <div className="relative min-w-0 flex-1">
                   <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-                  <Input noAutofill value={search} onChange={(e) => setSearch(e.target.value)} placeholder={`Buscar en ${business.name}`} className="bg-card pl-9" aria-label="Buscar productos" />
+                  <Input noAutofill value={search} onChange={(e) => { const value = e.target.value; changeFilter(() => setSearch(value)); }} placeholder={`Buscar en ${business.name}`} className="bg-card pl-9" aria-label="Buscar productos" />
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
-                  <Switch id="business-on-sale" checked={saleOnly} onCheckedChange={setSaleOnly} />
+                  <Switch id="business-on-sale" checked={saleOnly} onCheckedChange={(on) => changeFilter(() => setSaleOnly(on))} />
                   <Label htmlFor="business-on-sale">En oferta</Label>
                 </div>
               </div>
@@ -313,16 +331,25 @@ export default function BusinessPage() {
               )}
             </div>
 
-            {sections.length === 0 ? (
-              <EmptyState icon={PackageOpen} title={saleOnly ? (search ? 'No encontramos ese producto en oferta' : 'Este negocio no tiene productos en oferta') : search ? 'No encontramos ese producto' : 'Todavía no hay productos publicados'} description={search ? 'Probá con otra palabra.' : saleOnly ? 'Apagá el filtro para ver todos los productos.' : 'Podés consultar por WhatsApp.'} />
-            ) : sections.map((section) => (
-              <section key={section.id} id={`section-${section.id}`} className="mt-8" style={{ scrollMarginTop: scrollMargin }}>
-                <h2 className="mb-4 mt-6 text-xl font-bold border-b border-foreground/20 dark:border-foreground/8 pb-2">{section.name}</h2>
-                <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-4">
-                  {section.products.map((p) => <ProductCard key={p.id} product={p} business={business} onOpen={() => setSelected(p)} />)}
-                </div>
-              </section>
-            ))}
+            {/* While filtering, the list keeps at least a screen of height under the sticky bars, so a short
+                result does not pull the gallery and footer up (or unpin the bars). */}
+            <div
+              ref={listRef}
+              key={saleOnly ? 'sale' : 'all'}
+              className="animate-in fade-in duration-300 motion-reduce:animate-none"
+              style={filtering ? { minHeight: `calc(100svh - 64px - ${stickyHeight}px)` } : undefined}
+            >
+              {sections.length === 0 ? (
+                <EmptyState icon={PackageOpen} title={saleOnly ? (search ? 'No encontramos ese producto en oferta' : 'Este negocio no tiene productos en oferta') : search ? 'No encontramos ese producto' : 'Todavía no hay productos publicados'} description={search ? 'Probá con otra palabra.' : saleOnly ? 'Apagá el filtro para ver todos los productos.' : 'Podés consultar por WhatsApp.'} />
+              ) : sections.map((section) => (
+                <section key={section.id} id={`section-${section.id}`} className="mt-8" style={{ scrollMarginTop: scrollMargin }}>
+                  <h2 className="mb-4 mt-6 text-xl font-bold border-b border-foreground/20 dark:border-foreground/8 pb-2">{section.name}</h2>
+                  <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-4">
+                    {section.products.map((p) => <ProductCard key={p.id} product={p} business={business} onOpen={() => setSelected(p)} />)}
+                  </div>
+                </section>
+              ))}
+            </div>
 
             {business.gallery.length > 0 && (
               <Card className="mt-12 gap-4 rounded-2xl py-4 shadow-none sm:py-6 bg-secondary">
