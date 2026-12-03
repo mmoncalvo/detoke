@@ -1,5 +1,6 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { SafeImage } from '@/components/common/SafeImage';
+import { Spinner } from '@/components/ui/spinner';
 import { cn } from '@/lib/utils';
 
 interface Photo {
@@ -27,6 +28,9 @@ const PHOTOS: Photo[] = [
  */
 export function HeroCollage({ className }: { className?: string }) {
   const ref = useRef<HTMLDivElement>(null);
+  // Photos that have finished loading (or failed): the spinner shows until all of them are in.
+  const [settled, setSettled] = useState(0);
+  const loading = settled < PHOTOS.length;
 
   useEffect(() => {
     const box = ref.current;
@@ -96,6 +100,7 @@ export function HeroCollage({ className }: { className?: string }) {
                 alt=""
                 loading="eager"
                 fetchPriority={photo.priority ? 'high' : undefined}
+                onSettled={() => setSettled((n) => n + 1)}
                 className="h-full w-full rounded-2xl border-[5px] border-[#FBF7EE] object-cover shadow-[0_18px_40px_-12px_rgb(0_0_0/0.55)] transition-[scale,translate,box-shadow] duration-[650ms] ease-[cubic-bezier(0.22,1,0.36,1)] [will-change:scale,translate] group-hover:-translate-y-0.5 group-hover:scale-[1.04] group-hover:shadow-[0_24px_40px_-12px_rgb(0_0_0/0.65)]"
               />
               {/* A soft light that follows the pointer over the photo under it. */}
@@ -107,6 +112,11 @@ export function HeroCollage({ className }: { className?: string }) {
           </div>
         </div>
       ))}
+      {loading && (
+        <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center">
+          <Spinner className="size-8 opacity-70" />
+        </div>
+      )}
     </div>
   );
 }
