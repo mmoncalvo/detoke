@@ -115,7 +115,7 @@ export function HeroCollage({ className }: { className?: string }) {
       ))}
       {loading && (
         <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center">
-          <Spinner className="size-8 opacity-70" />
+          <Spinner className="size-12 opacity-70" />
         </div>
       )}
     </div>
