@@ -48,7 +48,7 @@ export default function Login() {
         <div className="w-full max-w-md">
           <BrandMark />
           <h1 className="mt-6 text-3xl font-bold">Hola de nuevo</h1>
-          <p className="mt-1 text-muted-foreground">Entrá a tu cuenta para ver tus pedidos o administrar tu negocio.</p>
+          <p className="mt-1 whitespace-nowrap text-sm text-muted-foreground sm:text-base">Accede a tus pedidos o administra tu negocio</p>
 
           <div className="mt-6 space-y-4">
             {error && <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}
