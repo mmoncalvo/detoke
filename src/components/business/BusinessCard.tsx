@@ -11,11 +11,11 @@ export function BusinessCard({ business }: { business: Business }) {
   return (
     <Link to={`/negocio/${business.slug}`} className="group flex flex-col overflow-hidden rounded-2xl border bg-card transition-all hover:-translate-y-0.5 hover:shadow-lg hover:shadow-primary/5">
       <div className="relative">
-        <SafeImage src={business.coverImage} alt="" className="aspect-[16/9] w-full transition-transform duration-500 group-hover:scale-[1.03]" />
+        <SafeImage withSpinner src={business.coverImage} alt="" className="aspect-[16/9] w-full transition-transform duration-500 group-hover:scale-[1.03]" />
         <OpenBadge hours={business.hours} className="absolute right-2 top-2 bg-card/95 shadow-sm" />
       </div>
       <div className="relative flex flex-1 flex-col px-4 pb-4 pt-8">
-        <SafeImage src={business.logo} alt={`Logo de ${business.name}`} className="absolute -top-7 left-4 size-14 rounded-xl border-2 border-card shadow-sm" />
+        <SafeImage withSpinner src={business.logo} alt={`Logo de ${business.name}`} className="absolute -top-7 left-4 size-14 rounded-xl border-2 border-card shadow-sm" />
         <h3 className="flex items-center gap-1 text-lg font-semibold leading-snug">
           <span className="truncate">{business.name}</span>
           {business.isVerified && <VerifiedBadge className="size-4" />}

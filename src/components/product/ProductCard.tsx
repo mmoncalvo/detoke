@@ -30,7 +30,7 @@ export function ProductCard({ product, business, showBusiness, onOpen }: { produ
   return (
     <article className="flex flex-col overflow-hidden rounded-2xl border bg-card">
       <button onClick={onOpen} className="relative block text-left" aria-label={`Ver ${product.name}`}>
-        <SafeImage src={product.images[0]} alt="" className="aspect-square w-full" />
+        <SafeImage withSpinner src={product.images[0]} alt="" className="aspect-square w-full" />
         {onSale && <Badge className="absolute left-2 top-2 border-transparent bg-tomato text-white">Oferta</Badge>}
       </button>
       <div className="flex flex-1 flex-col p-3">
