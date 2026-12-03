@@ -61,6 +61,48 @@ function DeliveryInfo({ business }: { business: Business }) {
   );
 }
 
+/**
+ * Glides the page to `to` frame by frame, calling `onDone` when it arrives. Hand-made instead of
+ * behavior: 'smooth' because Chrome on Android drops a native smooth page scroll when anything else
+ * scrolls meanwhile (here, the tags list centering the active tag), and the page jumps or stops short.
+ * A touch, wheel or key press from the visitor stops it, so it never fights their own scrolling.
+ * The destination is measured again on every frame, so images loading above it mid-way do not make
+ * it land short. Returns a function that cancels it.
+ */
+function glideWindowTo(to: () => number, onDone?: () => void) {
+  const target = () => Math.max(0, Math.min(to(), document.documentElement.scrollHeight - window.innerHeight));
+  const from = window.scrollY;
+  const distance = target() - from;
+  if (Math.abs(distance) < 4 || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    window.scrollTo(0, from + distance);
+    onDone?.();
+    return () => {};
+  }
+  const duration = Math.min(1100, Math.max(450, Math.abs(distance) * 0.6));
+  const start = performance.now();
+  let frame = 0;
+  const stop = () => {
+    cancelAnimationFrame(frame);
+    for (const type of ['touchstart', 'wheel', 'keydown'] as const) window.removeEventListener(type, interrupt);
+  };
+  const interrupt = () => {
+    stop();
+    onDone?.();
+  };
+  for (const type of ['touchstart', 'wheel', 'keydown'] as const) window.addEventListener(type, interrupt, { passive: true });
+  frame = requestAnimationFrame(function step(now) {
+    const t = Math.min(1, (now - start) / duration);
+    const eased = t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2;
+    window.scrollTo(0, from + (target() - from) * eased);
+    if (t < 1) frame = requestAnimationFrame(step);
+    else {
+      stop();
+      onDone?.();
+    }
+  });
+  return stop;
+}
+
 export default function BusinessPage() {
   const { slug } = useParams();
   const location = useLocation();
@@ -79,6 +121,10 @@ export default function BusinessPage() {
   stickyHeightRef.current = stickyHeight;
   const listRef = useRef<HTMLDivElement>(null);
   const keepListTopRef = useRef(false);
+  // While the page glides to a section, the highlight stays on the destination instead of walking
+  // through every section it passes. Holds the function that cancels the glide.
+  const glideRef = useRef<(() => void) | null>(null);
+  useEffect(() => () => glideRef.current?.(), []);
   useTitle(business?.name);
 
   const sections = useMemo(() => {
@@ -104,6 +150,7 @@ export default function BusinessPage() {
 
     const update = () => {
       raf = 0;
+      if (glideRef.current) return;
       // Measured against the viewport: offsetTop is relative to the nearest positioned ancestor, not the page.
       // Never above the sticky bars (navbar + search + tags), which are taller than that on phones.
       const trigger = Math.max(window.innerHeight * 0.35, 64 + stickyHeightRef.current + 32);
@@ -195,35 +242,18 @@ export default function BusinessPage() {
     setSaleOnly(false);
     setSelected(null);
     const sectionId = product.category?.id ?? 'other';
-    let frame = 0;
+    let cancel = () => {};
     // Short pause so the page has rendered (and the visitor sees where they landed) before moving.
     const timer = setTimeout(() => {
       const el = document.getElementById(`section-${sectionId}`);
       if (!el) return open();
       setActiveSection(sectionId);
       const offset = 64 + (stickyRef.current?.offsetHeight ?? 0) + 8;
-      const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
-      const to = Math.max(0, Math.min(el.getBoundingClientRect().top + window.scrollY - offset, maxScroll));
-      const from = window.scrollY;
-      const distance = to - from;
-      if (Math.abs(distance) < 4 || matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        window.scrollTo(0, to);
-        return open();
-      }
-      // Animated by hand (not behavior: 'smooth') to know exactly when it ends, on every browser.
-      const duration = Math.min(1100, Math.max(450, Math.abs(distance) * 0.6));
-      const start = performance.now();
-      frame = requestAnimationFrame(function step(now) {
-        const t = Math.min(1, (now - start) / duration);
-        const eased = t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2;
-        window.scrollTo(0, from + distance * eased);
-        if (t < 1) frame = requestAnimationFrame(step);
-        else open();
-      });
+      cancel = glideWindowTo(() => el.getBoundingClientRect().top + window.scrollY - offset, open);
     }, 250);
     return () => {
       clearTimeout(timer);
-      cancelAnimationFrame(frame);
+      cancel();
     };
   }, [business, openProductId, slug]);
 
@@ -318,9 +348,16 @@ export default function BusinessPage() {
                         e.preventDefault();
                         setActiveSection(s.id);
                         const el = document.getElementById(`section-${s.id}`);
+                        if (!el) return;
                         // Exact landing right under the sticky bars (scrollIntoView would also add the page's
                         // scroll-padding and stop lower than that).
-                        if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - (64 + stickyHeight + 8), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+                        glideRef.current?.();
+                        let done = false;
+                        const cancel = glideWindowTo(() => el.getBoundingClientRect().top + window.scrollY - (64 + stickyHeightRef.current + 8), () => {
+                          done = true;
+                          if (glideRef.current === cancel) glideRef.current = null;
+                        });
+                        if (!done) glideRef.current = cancel;
                       }}
                       className={`shrink-0 rounded-full px-3 py-1 text-sm font-medium transition-colors ${activeSection === s.id ? 'bg-primary text-primary-foreground hover:bg-primary' : 'bg-secondary hover:bg-accent'}`}
                     >
