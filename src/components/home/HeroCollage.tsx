@@ -28,7 +28,8 @@ const PHOTOS: Photo[] = [
  */
 export function HeroCollage({ className }: { className?: string }) {
   const ref = useRef<HTMLDivElement>(null);
-  // Photos that have finished loading (or failed): the spinner shows until all of them are in.
+  // Photos that have finished loading (or failed). Until all of them are in, only the spinner shows: the
+  // photos stay hidden (still in the DOM, so they keep loading) and drop onto the table together afterwards.
   const [settled, setSettled] = useState(0);
   const loading = settled < PHOTOS.length;
 
@@ -85,13 +86,13 @@ export function HeroCollage({ className }: { className?: string }) {
       {PHOTOS.map((photo, i) => (
         <div
           key={photo.src}
-          className={cn('group absolute', photo.place)}
+          className={cn('group absolute', photo.place, loading && 'invisible')}
           style={{
             transform: `translate3d(calc(var(--px) * ${22 * photo.depth}px), calc(var(--py) * ${16 * photo.depth}px), 0) rotateX(calc(var(--py) * ${-10 * photo.depth}deg)) rotateY(calc(var(--px) * ${12 * photo.depth}deg)) rotate(${photo.angle}deg)`,
           }}
         >
           {/* Dropped on the table one after another, then floating gently, each at its own pace. */}
-          <div className="hero-drop h-full w-full" style={{ animationDelay: `${120 + i * 110}ms` }}>
+          <div className={cn('h-full w-full', !loading && 'hero-drop')} style={{ animationDelay: `${120 + i * 110}ms` }}>
             <div className="hero-float relative h-full w-full" style={{ animationDuration: `${6 + i * 1.3}s`, animationDelay: `${-i * 1.7}s` }}>
               {/* Tailwind v4 scale-* and translate-* set the individual `scale` and `translate` properties, not
                   `transform`, so those are the ones to transition: otherwise the lift jumps instead of easing. */}
