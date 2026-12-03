@@ -86,6 +86,17 @@ businessRoutes.post('/me/gallery', requireAuth, upload.array('images', 6), async
   ok(res, await withCategory(business));
 }));
 
+// Protected: reorder the gallery; the body must hold the same images in the new order
+businessRoutes.put('/me/gallery', requireAuth, asyncHandler(async (req, res) => {
+  const business = await currentBusiness(req);
+  const images: unknown = req.body?.images;
+  const current = business.gallery;
+  const valid = Array.isArray(images) && images.length === current.length && new Set(images).size === images.length && images.every((image) => current.includes(image));
+  if (!valid) throw new HttpError(400, 'La galería cambió, recargá la página e intentá de nuevo');
+  await business.update({ gallery: images as string[] });
+  ok(res, await withCategory(business));
+}));
+
 // Protected: remove an image from the gallery
 businessRoutes.delete('/me/gallery', requireAuth, asyncHandler(async (req, res) => {
   const business = await currentBusiness(req);

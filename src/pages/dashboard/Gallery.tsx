@@ -6,6 +6,7 @@ import { api } from '@/api';
 import { SafeImage } from '@/components/common/SafeImage';
 import { EmptyState } from '@/components/common/States';
 import { imageError } from '@/components/dashboard/ImageUpload';
+import { noDrag, SortableImages } from '@/components/dashboard/SortableImages';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/context/AuthContext';
 import { useTitle } from '@/hooks/useTitle';
@@ -47,6 +48,17 @@ export default function Gallery() {
     }
   };
 
+  const reorder = async (gallery: string[]) => {
+    const previous = business;
+    setBusiness({ ...business, gallery });
+    try {
+      setBusiness(await api<Business>('/businesses/me/gallery', { method: 'PUT', body: { images: gallery } }));
+    } catch (err) {
+      setBusiness(previous);
+      toast.error((err as Error).message);
+    }
+  };
+
   const addButton = (
     <Button onClick={() => input.current?.click()} disabled={busy || business.gallery.length >= MAX_IMAGES}>
       {busy ? <Loader2 className="animate-spin" /> : <ImagePlus />} Agregar fotos
@@ -62,14 +74,17 @@ export default function Gallery() {
       {business.gallery.length === 0 ? (
         <EmptyState icon={Images} title="Tu galería está vacía" description="Las fotos del local generan confianza." action={addButton} />
       ) : (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-          {business.gallery.map((image) => (
-            <div key={image} className="relative overflow-hidden rounded-xl border">
-              <SafeImage src={image} alt="" className="aspect-square w-full" />
-              <Button variant="secondary" size="icon" className="absolute right-2 top-2 size-8 shadow" aria-label="Eliminar foto" onClick={() => remove(image)}><Trash2 className="size-4" /></Button>
-            </div>
-          ))}
-        </div>
+        <>
+          {business.gallery.length > 1 && <p className="text-sm text-muted-foreground">Arrastrá las fotos para cambiar el orden. En el celular, mantené apretada una foto y movela.</p>}
+          <SortableImages items={business.gallery} onReorder={reorder} className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5" itemClassName="overflow-hidden rounded-xl border bg-card">
+            {(image, index) => (
+              <>
+                <SafeImage src={image} alt={`Foto ${index + 1}`} className="aspect-square w-full" />
+                <Button variant="secondary" size="icon" className="absolute right-2 top-2 size-8 cursor-pointer shadow" aria-label="Eliminar foto" onClick={() => remove(image)} {...noDrag}><Trash2 className="size-4" /></Button>
+              </>
+            )}
+          </SortableImages>
+        </>
       )}
       <input ref={input} type="file" multiple accept="image/jpeg,image/png,image/webp" className="sr-only" tabIndex={-1} onChange={(e) => upload(e.target.files)} />
     </div>

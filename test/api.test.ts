@@ -122,8 +122,14 @@ describe('my business', () => {
 
     const gallery = await request(app).post('/api/businesses/me/gallery').set(auth(token)).attach('images', await png(), 'a.png');
     expect(gallery.body.data.gallery).toHaveLength(1);
-    const removed = await request(app).delete('/api/businesses/me/gallery').set(auth(token)).send({ image: gallery.body.data.gallery[0] });
-    expect(removed.body.data.gallery).toHaveLength(0);
+    const second = await request(app).post('/api/businesses/me/gallery').set(auth(token)).attach('images', await png(), 'b.png');
+    const [a, b] = second.body.data.gallery;
+    const reordered = await request(app).put('/api/businesses/me/gallery').set(auth(token)).send({ images: [b, a] });
+    expect(reordered.body.data.gallery).toEqual([b, a]);
+    expect((await request(app).put('/api/businesses/me/gallery').set(auth(token)).send({ images: [b, b] })).status).toBe(400);
+    expect((await request(app).put('/api/businesses/me/gallery').set(auth(token)).send({ images: [b, '/data/otra.webp'] })).status).toBe(400);
+    const removed = await request(app).delete('/api/businesses/me/gallery').set(auth(token)).send({ image: a });
+    expect(removed.body.data.gallery).toEqual([b]);
 
     const text = await request(app).post('/api/businesses/me/logo').set(auth(token)).attach('image', Buffer.from('hola'), { filename: 'a.txt', contentType: 'text/plain' });
     expect(text.status).toBe(400);

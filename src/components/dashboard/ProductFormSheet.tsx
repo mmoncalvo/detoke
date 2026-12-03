@@ -14,6 +14,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel } from '@/components/
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { Switch } from '@/components/ui/switch';
 import { imageError } from './ImageUpload';
+import { noDrag, SortableImages } from './SortableImages';
 
 type Input = z.input<typeof productSchema>;
 type Output = z.output<typeof productSchema>;
@@ -84,18 +85,22 @@ export function ProductFormSheet({ open, product, categories, onClose, onSaved }
               <div>
                 <p className="mb-1.5 text-sm font-medium">Fotos</p>
                 <div className="flex flex-wrap gap-2">
-                  {images.map((src) => (
-                    <div key={src} className="relative">
-                      <SafeImage src={src} alt="" className="size-20 rounded-lg" />
-                      <button type="button" aria-label="Quitar foto" onClick={() => form.setValue('images', images.filter((i) => i !== src), { shouldDirty: true })} className="absolute -right-1.5 -top-1.5 flex size-6 items-center justify-center rounded-full border bg-card shadow-sm"><X className="size-3.5" /></button>
-                    </div>
-                  ))}
+                  <SortableImages items={images} onReorder={(next) => form.setValue('images', next, { shouldDirty: true })} className="contents" itemClassName="rounded-lg">
+                    {(src, index) => (
+                      <>
+                        <SafeImage src={src} alt={index === 0 ? 'Foto principal' : `Foto ${index + 1}`} className="size-20 rounded-lg" />
+                        {index === 0 && images.length > 1 && <span className="absolute inset-x-1 bottom-1 rounded bg-black/55 py-0.5 text-center text-[10px] font-medium text-white">Principal</span>}
+                        <button type="button" aria-label="Quitar foto" onClick={() => form.setValue('images', images.filter((i) => i !== src), { shouldDirty: true })} {...noDrag} className="absolute -right-1.5 -top-1.5 flex size-6 cursor-pointer items-center justify-center rounded-full border bg-card shadow-sm"><X className="size-3.5" /></button>
+                      </>
+                    )}
+                  </SortableImages>
                   {images.length < 6 && (
-                    <button type="button" onClick={() => input.current?.click()} disabled={uploading} className="flex size-20 flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed text-xs text-muted-foreground hover:border-primary">
+                    <button type="button" onClick={() => input.current?.click()} disabled={uploading} className="flex size-20 cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed text-xs text-muted-foreground hover:border-primary">
                       {uploading ? <Loader2 className="size-5 animate-spin" /> : <ImagePlus className="size-5" />} Agregar
                     </button>
                   )}
                 </div>
+                {images.length > 1 && <p className="mt-1.5 text-xs text-muted-foreground">Arrastrá las fotos para ordenarlas. La primera es la que se ve en la tarjeta.</p>}
                 <input ref={input} type="file" multiple accept="image/jpeg,image/png,image/webp" className="sr-only" tabIndex={-1} onChange={(e) => addImages(e.target.files)} />
               </div>
 
