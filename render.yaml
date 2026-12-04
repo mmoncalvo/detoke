@@ -43,7 +43,10 @@ services:
         sync: false
       - key: SMTP_FROM
         sync: false
-      # With a Persistent Disk (paid plans) mounted at /var/data, point uploads to it:
+      # Uploaded images are kept in Postgres (UPLOADS_STORAGE defaults to database), so the free plan does not lose them.
+      # With a Persistent Disk (paid plans) mounted at /var/data you can keep them on disk instead:
+      # - key: UPLOADS_STORAGE
+      #   value: disk
       # - key: UPLOADS_DIR
       #   value: /var/data/uploads
 

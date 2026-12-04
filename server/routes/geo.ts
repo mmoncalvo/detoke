@@ -10,8 +10,8 @@ export const geoRoutes = Router();
 
 geoRoutes.use(rateLimit({ windowMs: 60_000, max: config.isTest ? 10_000 : 90, message: 'Hiciste muchas búsquedas seguidas, esperá un momento' }));
 
-const latitude = z.coerce.number({ invalid_type_error: 'Ubicación inválida' }).min(-90, 'Ubicación inválida').max(90, 'Ubicación inválida');
-const longitude = z.coerce.number({ invalid_type_error: 'Ubicación inválida' }).min(-180, 'Ubicación inválida').max(180, 'Ubicación inválida');
+const latitude = z.coerce.number({ error: 'Ubicación inválida' }).min(-90, 'Ubicación inválida').max(90, 'Ubicación inválida');
+const longitude = z.coerce.number({ error: 'Ubicación inválida' }).min(-180, 'Ubicación inválida').max(180, 'Ubicación inválida');
 
 // Public: cities and localities, "Ciudad, Provincia"
 geoRoutes.get('/cities', asyncHandler(async (req, res) => {

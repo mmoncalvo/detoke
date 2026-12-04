@@ -186,12 +186,12 @@ function OrderCard({ group, customer, setCustomer, index, count, onSent }: { gro
           </div>
           <div className="space-y-1.5">
             <Label htmlFor={`phone-${business.id}`}>Tu teléfono (opcional)</Label>
-            <Input id={`phone-${business.id}`} type="tel" autoComplete="tel" value={customer.phone} onChange={(e) => setCustomer({ ...customer, phone: e.target.value })} placeholder="Para que el negocio te avise" />
+            <Input id={`phone-${business.id}`} type="tel" autoComplete="tel" value={customer.phone} onChange={(e) => setCustomer({ ...customer, phone: e.target.value })} placeholder="Ej: 099 123 456" />
           </div>
           {method === 'delivery' && (
             <div className="space-y-1.5">
               <Label htmlFor={`delivery-${business.id}`}>Dirección de entrega</Label>
-              <Input id={`delivery-${business.id}`} noAutofill placeholder="Calle, número y piso" value={customer.address} aria-invalid={addressError} onChange={(e) => setCustomer({ ...customer, address: e.target.value })} />
+              <Input id={`delivery-${business.id}`} noAutofill placeholder="Ej: Asencio 1234, apto 2" value={customer.address} aria-invalid={addressError} onChange={(e) => setCustomer({ ...customer, address: e.target.value })} />
               {addressError && <p className="text-sm text-destructive">Completá la dirección</p>}
             </div>
           )}

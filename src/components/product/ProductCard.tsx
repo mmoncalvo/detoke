@@ -31,15 +31,15 @@ export function ProductCard({ product, business, showBusiness, onOpen }: { produ
     <article className="flex flex-col overflow-hidden rounded-2xl border bg-card">
       <button onClick={onOpen} className="relative block text-left" aria-label={`Ver ${product.name}`}>
         <SafeImage withSpinner src={product.images[0]} alt="" className="aspect-square w-full" />
-        {onSale && <Badge className="absolute left-2 top-2 border-transparent bg-tomato text-white">Oferta</Badge>}
+        {onSale && <Badge className="absolute left-2 top-2 border-transparent bg-tomato text-tomato-foreground">Oferta</Badge>}
       </button>
       <div className="flex flex-1 flex-col p-3">
         <button onClick={onOpen} className="text-left">
           <h3 className="line-clamp-2 font-sans text-sm font-semibold leading-snug">{product.name}</h3>
         </button>
         {showBusiness && <Link to={`/negocio/${business.slug}`} className="mt-0.5 truncate text-xs text-muted-foreground hover:underline">{business.name}</Link>}
-        <div className="mt-auto flex items-center justify-between gap-2 pt-2 min-h-14">
-          <ProductPrice product={product} className="min-w-0 text-[15px] flex-nowrap" />
+        <div className="mt-auto flex min-h-14 flex-wrap items-center justify-between gap-x-2 gap-y-1.5 pt-2">
+          <ProductPrice product={product} className="shrink-0 text-[15px] flex-nowrap" />
           {quantity === 0 && (
             <Button
               size="icon"

@@ -24,6 +24,7 @@ const LogoPreview = import.meta.env.DEV ? lazy(() => import('@/pages/dev/LogoPre
 const Login = lazy(() => import('@/pages/Login'));
 const Register = lazy(() => import('@/pages/Register'));
 const AuthCallback = lazy(() => import('@/pages/AuthCallback'));
+const VerifyEmail = lazy(() => import('@/pages/VerifyEmail'));
 const NotFound = lazy(() => import('@/pages/NotFound'));
 const DashboardLayout = lazy(() => import('@/layouts/DashboardLayout'));
 const Overview = lazy(() => import('@/pages/dashboard/Overview'));
@@ -60,6 +61,7 @@ export default function App() {
           <Route path="mis-pedidos" element={<MyOrders />} />
           <Route path="contact" element={<Contact />} />
           <Route path="nosotros" element={<About />} />
+          <Route path="verificar-email" element={<VerifyEmail />} />
           <Route path="mi-cuenta" element={<RequireAuth><CustomerAccount /></RequireAuth>} />
           <Route path="about" element={<Navigate to="/nosotros" replace />} />
           {LogoPreview && <Route path="dev/logo" element={<LogoPreview />} />}

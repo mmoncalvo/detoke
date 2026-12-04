@@ -51,3 +51,18 @@ export function statusPush(order: Pick<Order, 'id' | 'number' | 'publicCode' | '
     tag: `order-${order.id}-${order.status}`,
   };
 }
+
+/**
+ * Hosts of the browsers' push services (Chrome, Edge, Firefox, Safari). The server sends a request to the
+ * subscription's address, so anything else is refused: it would let anyone make the server call any URL.
+ */
+export const PUSH_SERVICE_HOSTS = ['fcm.googleapis.com', 'android.googleapis.com', '.notify.windows.com', '.push.services.mozilla.com', '.push.apple.com'];
+
+export function isPushServiceUrl(value: string): boolean {
+  try {
+    const { protocol, hostname } = new URL(value);
+    return protocol === 'https:' && PUSH_SERVICE_HOSTS.some((h) => (h.startsWith('.') ? hostname.endsWith(h) : hostname === h));
+  } catch {
+    return false;
+  }
+}

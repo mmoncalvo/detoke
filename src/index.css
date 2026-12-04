@@ -32,6 +32,8 @@
   --awning-a: #5ab086;
   --awning-b: #d7a646;
   --tomato: oklch(0.56 0.18 31);
+  /* Text on tomato: white on the darker light-theme tone, dark on the brighter dark-theme one (4.5:1 either way). */
+  --tomato-foreground: oklch(1 0 0);
   --hero: oklch(0.43 0.085 163);
   --success: oklch(0.55 0.13 155);
   --success-foreground: oklch(0.36 0.09 155);
@@ -72,6 +74,7 @@
   --accent-foreground: oklch(0.93 0.06 90);
   --mustard: oklch(75.29% 0.12571 81.414);
   --tomato: oklch(0.7 0.17 33);
+  --tomato-foreground: oklch(0.2 0.05 30);
   --hero: oklch(0.31 0.055 163);
   --success: oklch(0.72 0.14 155);
   --success-foreground: oklch(0.84 0.1 155);
@@ -122,6 +125,7 @@
   --color-accent-foreground: var(--accent-foreground);
   --color-mustard: var(--mustard);
   --color-tomato: var(--tomato);
+  --color-tomato-foreground: var(--tomato-foreground);
   --color-hero: var(--hero);
   --color-success: var(--success);
   --color-success-foreground: var(--success-foreground);

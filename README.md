@@ -119,9 +119,9 @@ Cómo funciona: el servidor manda a Google, recibe el código en `/api/auth/goog
 
 - **Build:** `npm ci --include=dev && npm run build` (tsx y vite son dependencias de desarrollo).
 - **Start:** `npm start`. Health check: `/api/health`.
-- **Variables:** `NODE_ENV=production`, `APP_URL=https://detoke.onrender.com`, `JWT_SECRET` (Render la genera), `DATABASE_URL` (sale de la base `detoke-db`), `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET`, `CORS_ORIGINS=https://detoke.onrender.com`, `CONTACT_EMAIL`, `CONTACT_WHATSAPP` y `CONTACT_HOURS`, y opcionalmente `SMTP_*`.
+- **Variables:** `NODE_ENV=production`, `APP_URL=https://detoke.onrender.com`, `JWT_SECRET` (Render la genera), `DATABASE_URL` (sale de la base `detoke-db`), `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET`, `CORS_ORIGINS=https://detoke.onrender.com`, `CONTACT_EMAIL`, `CONTACT_WHATSAPP` y `CONTACT_HOURS`, y `SMTP_*` para mandar los emails de verificación de cuenta y de contacto (con Gmail: `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=465`, `SMTP_USER` la dirección y `SMTP_PASS` una contraseña de aplicación). Sin SMTP la app funciona, pero no llegan esos emails.
 - **Datos de ejemplo:** la primera vez, desde la Shell del servicio, `npm run db:seed` (borra la base). Las fotos del seed salen del repo (`data/images`).
-- **Archivos subidos:** el disco de Render es efímero, así que `data/uploads` se pierde en cada deploy. Para conservarlos hace falta un Persistent Disk (plan pago) montado, por ejemplo, en `/var/data`, con `UPLOADS_DIR=/var/data/uploads`; más adelante, un almacenamiento externo.
+- **Archivos subidos:** el disco de Render es efímero, así que con Postgres las imágenes subidas se guardan en la base (`UPLOADS_STORAGE=database`, el valor por defecto) y no se pierden en los deploys. Con un Persistent Disk (plan pago) se pueden guardar en disco con `UPLOADS_STORAGE=disk` y `UPLOADS_DIR=/var/data/uploads`.
 - En producción sin `DATABASE_URL` el servidor no arranca y lo explica en el log.
 - Si falta `APP_URL`, se usa `RENDER_EXTERNAL_URL`, que Render define solo. Si Google responde `redirect_uri_mismatch`, la URI de redireccionamiento cargada en Google Cloud Console no coincide exactamente con `APP_URL` + `/api/auth/google/callback`.
 
@@ -150,6 +150,8 @@ Se aceptan JPG, PNG y WEBP de hasta 8 MB. `sharp` las recorta (logo cuadrado, po
 | `GET /api/business-categories`, `/api/product-categories` | Rubros y categorías |
 | `GET /api/search?q=` | Buscador global, sin distinguir acentos |
 | `GET /api/contact/info` | Canales de contacto públicos |
+| `POST /api/auth/verify-email` | Confirma el email con el token del link enviado por email (sin sesión) |
+| `POST /api/auth/me/verify-email` 🔒 | Reenvía el link de verificación (solo el dueño de la cuenta) |
 | `POST /api/contact` | Guarda el mensaje del formulario (hasta 5 por hora e IP) y, con SMTP, avisa por email |
 | `GET /api/contact`, `PATCH /api/contact/:id` 🔒 | Solo admin: listado paginado (`?page=`, `?status=`) y cambio de estado |
 | `GET /api/admin/users` 🔒 | Solo admin: cuentas con su negocio (`?search=`, `?category=`, `?status=active\|inactive\|incomplete`, paginado) |

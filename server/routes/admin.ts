@@ -1,5 +1,3 @@
-import fs from 'node:fs/promises';
-import path from 'node:path';
 import { Router, type Request } from 'express';
 import { Op } from 'sequelize';
 import { fold } from '../../shared/business.js';
@@ -7,7 +5,6 @@ import { profileChecklist } from '../../shared/profile.js';
 import type { AdminAccount, Business as BusinessDTO } from '../../shared/types.js';
 import { membership, paymentPeriod, today, type MembershipStatus } from '../../shared/membership.js';
 import { businessStatusSchema, businessVerifiedSchema, membershipPaymentSchema } from '../../shared/schemas.js';
-import { config } from '../config.js';
 import { sequelize } from '../db.js';
 import { asyncHandler, HttpError } from '../middleware/errorHandler.js';
 import { currentUser, requireAdmin, requireAuth, signToken } from '../middleware/requireAuth.js';
@@ -15,6 +12,7 @@ import { AdminAction, AuditLog, Business, BusinessCategory, ImpersonationLog, Me
 import { removeUserPush } from '../services/push.js';
 import { emitBusinessStatus } from '../services/realtime.js';
 import { ok } from '../services/response.js';
+import { removeUploads } from '../services/storage.js';
 import { businessOf, userData } from './auth.js';
 
 export const adminRoutes = Router();
@@ -180,12 +178,6 @@ adminRoutes.delete('/businesses/:id/membership/payments/:paymentId', requireAuth
   console.log(`[admin] ${admin.email} deleted a ${payment.plan} membership payment of ${business.slug}, paid until ${business.membershipPaidUntil ?? 'never'}`);
   ok(res, { membership: membership(business), payments: await paymentsOf(business.id) });
 }));
-
-/** Uploaded files are deleted with the account; seed photos are shared and stay. */
-async function removeUploads(paths: (string | null | undefined)[]) {
-  await Promise.all(paths.filter((p): p is string => !!p && p.startsWith('/data/uploads/')).map((p) =>
-    fs.unlink(path.join(config.uploadsDir, path.basename(p))).catch(() => undefined)));
-}
 
 // Admin: delete a business with its account, products, orders and uploaded images. Cannot be undone.
 adminRoutes.delete('/businesses/:id', requireAuth, requireAdmin, asyncHandler(async (req, res) => {

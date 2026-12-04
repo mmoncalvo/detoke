@@ -4,7 +4,7 @@ import { cartSchema, notificationsSchema, themeSchema, customerRegisterSchema, l
 import { config } from '../config.js';
 import { sequelize } from '../db.js';
 import { asyncHandler, HttpError } from '../middleware/errorHandler.js';
-import { currentUser, requireAuth, signToken } from '../middleware/requireAuth.js';
+import { currentUser, requireAuth, requireOwnSession, signToken } from '../middleware/requireAuth.js';
 import { Business, BusinessCategory, Product, User } from '../models/index.js';
 import { rateLimit } from '../middleware/rateLimit.js';
 import { ok } from '../services/response.js';
@@ -12,15 +12,31 @@ import { saveImage, upload } from '../services/upload.js';
 import { uniqueSlug } from '../services/slug.js';
 import { ownerBusinessJson, publicBusinessWhere } from '../services/membership.js';
 import { trialPaidUntil } from '../../shared/membership.js';
+import { z } from 'zod';
+import { readVerificationToken, sendVerificationEmail } from '../services/mail.js';
 
 export const authRoutes = Router();
 
 export const DISABLED_ACCOUNT = 'Tu cuenta fue deshabilitada por el equipo de Detoke. Escribinos desde Contacto si querés revisarlo.';
 
-export const userData = (user: User) => ({ id: user.id, email: user.email, name: user.name, phone: user.phone, address: user.address ?? null, role: user.role, avatarUrl: user.avatarUrl ?? null, theme: user.theme ?? null, notifications: user.notifications ?? null });
+export const userData = (user: User) => ({ id: user.id, email: user.email, emailVerified: !!user.emailVerifiedAt, name: user.name, phone: user.phone, address: user.address ?? null, role: user.role, avatarUrl: user.avatarUrl ?? null, theme: user.theme ?? null, notifications: user.notifications ?? null });
 export const businessOf = async (user: User) => ownerBusinessJson(await Business.findOne({ where: { ownerId: user.id }, include: [BusinessCategory] }));
 
-authRoutes.post('/register', asyncHandler(async (req, res) => {
+const registerLimit = rateLimit({ windowMs: 60 * 60 * 1000, max: config.registerRateLimit, message: 'Creaste varias cuentas seguidas, probá de nuevo más tarde' });
+const loginMessage = 'Hiciste muchos intentos seguidos, esperá unos minutos y probá de nuevo';
+const loginLimitIp = rateLimit({ windowMs: 15 * 60 * 1000, max: config.loginRateLimit.perIp, message: loginMessage, failuresOnly: true });
+const loginLimitEmail = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: config.loginRateLimit.perEmail,
+  message: loginMessage,
+  failuresOnly: true,
+  key: (req) => `email:${typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : ''}`,
+});
+
+/** The welcome flow never waits for the email, and a mail failure never fails the request. */
+const sendVerificationQuietly = (user: User) => void sendVerificationEmail(user).catch((err) => console.error('[mail] verify email:', err));
+
+authRoutes.post('/register', registerLimit, asyncHandler(async (req, res) => {
   const { business: businessData, password, ...account } = registerSchema.parse(req.body);
 
   if (await User.findOne({ where: { email: account.email } })) throw new HttpError(409, 'Ya hay una cuenta con ese email');
@@ -33,19 +49,21 @@ authRoutes.post('/register', asyncHandler(async (req, res) => {
     await Business.create({ ...businessData, slug, ownerId: created.id, membershipPaidUntil: trialPaidUntil() }, { transaction });
     return created;
   });
+  sendVerificationQuietly(user);
 
   ok(res, { token: signToken(user), user: userData(user), business: await businessOf(user) }, 201);
 }));
 
 // Public: a customer account (no business)
-authRoutes.post('/register/customer', asyncHandler(async (req, res) => {
+authRoutes.post('/register/customer', registerLimit, asyncHandler(async (req, res) => {
   const { password, ...account } = customerRegisterSchema.parse(req.body);
   if (await User.findOne({ where: { email: account.email } })) throw new HttpError(409, 'Ya hay una cuenta con ese email');
   const user = await User.create({ ...account, role: 'customer', passwordHash: await bcrypt.hash(password, 10) });
+  sendVerificationQuietly(user);
   ok(res, { token: signToken(user), user: userData(user), business: null }, 201);
 }));
 
-authRoutes.post('/login', asyncHandler(async (req, res) => {
+authRoutes.post('/login', loginLimitIp, loginLimitEmail, asyncHandler(async (req, res) => {
   const { email, password } = loginSchema.parse(req.body);
 
   const user = await User.unscoped().findOne({ where: { email } });
@@ -80,8 +98,35 @@ authRoutes.patch('/me', requireAuth, asyncHandler(async (req, res) => {
     if (req.impersonation) throw new HttpError(403, 'El email lo puede cambiar solo el dueño de la cuenta');
     if (await User.findOne({ where: { email: data.email } })) throw new HttpError(409, 'Ya hay una cuenta con ese email');
   }
-  await user.update(data);
+  const emailChanged = data.email !== user.email;
+  // A new email has to be confirmed again.
+  await user.update(emailChanged ? { ...data, emailVerifiedAt: null } : data);
+  if (emailChanged) sendVerificationQuietly(user);
   ok(res, userData(user));
+}));
+
+const verifyLimit = rateLimit({ windowMs: 60 * 60 * 1000, max: config.verifyEmailRateLimit, message: 'Ya te mandamos varios emails, revisá tu bandeja (y spam) o probá más tarde' });
+
+// Public: confirm the email with the link we sent. Works without a session (the link may open on another device).
+const verifyLinkLimit = rateLimit({ windowMs: 60 * 60 * 1000, max: 30, message: 'Hiciste muchos intentos seguidos, probá de nuevo más tarde', failuresOnly: true });
+
+authRoutes.post('/verify-email', verifyLinkLimit, asyncHandler(async (req, res) => {
+  const { token } = z.object({ token: z.string().min(1).max(2000) }).parse(req.body);
+  const claims = readVerificationToken(token);
+  const user = claims ? await User.findByPk(claims.id) : null;
+  // A link for an older email of the account no longer counts.
+  if (!claims || !user || user.email !== claims.email) throw new HttpError(400, 'El link no es válido o venció. Pedí uno nuevo desde tu cuenta.');
+  if (!user.emailVerifiedAt) await user.update({ emailVerifiedAt: new Date() });
+  ok(res, { email: user.email, emailVerified: true });
+}));
+
+// Protected: send the verification link again
+authRoutes.post('/me/verify-email', verifyLimit, requireAuth, requireOwnSession, asyncHandler(async (req, res) => {
+  const user = currentUser(req);
+  if (user.emailVerifiedAt) return ok(res, { sent: false, emailVerified: true });
+  const sent = await sendVerificationEmail(user);
+  if (!sent) throw new HttpError(503, 'No pudimos mandar el email ahora. Probá de nuevo en un rato.');
+  ok(res, { sent: true, emailVerified: false });
 }));
 
 const passwordLimit = rateLimit({ windowMs: 15 * 60 * 1000, max: config.passwordRateLimit, message: 'Hiciste muchos intentos seguidos, probá de nuevo en unos minutos' });
