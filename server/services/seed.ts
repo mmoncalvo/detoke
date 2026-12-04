@@ -6,7 +6,7 @@ import bcrypt from 'bcryptjs';
 import { initDb } from '../db.js';
 import { Business, BusinessCategory, ContactMessage, MembershipPayment, Order, Product, ProductCategory, User } from '../models/index.js';
 import { newPublicCode } from './orders.js';
-import { addDays, PLAN_PRICES, paymentPeriod, today } from '../../shared/membership.js';
+import { addDays, addMonths, PLAN_PRICES, paymentPeriod, today } from '../../shared/membership.js';
 import type { OrderStatus } from '../../shared/orders.js';
 
 const seedDir = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'data', 'seed');
@@ -95,32 +95,58 @@ export async function seedOrders(set: SeedSet = 'demo', limit = 8) {
 }
 
 /**
- * An active annual membership for every sample business, paid on different days of the last months, so the site
- * keeps showing them for at least half a year after a reseed. Replaces the payments the sample businesses had.
+ * Monthly memberships in every status, for testing: days from today to the paid-until date. They go to the
+ * last sample businesses (by name); each has two monthly payments in a row, so the history shows renewals.
+ */
+const MONTHLY_SCENARIOS = [20, 12, 3, -3, -20]; // active, active, due soon, overdue (grace), suspended
+
+/**
+ * Sample memberships: most businesses have an active annual one, paid on different days of the last months (they stay
+ * visible for at least half a year after a reseed); the last ones have monthly ones in each status (MONTHLY_SCENARIOS).
+ * Replaces the payments the sample businesses had.
  */
 export async function seedMemberships(set: SeedSet = 'demo', on = today()) {
   const admin = await User.findOne({ where: { email: ADMIN_EMAIL } });
   if (!admin) return 0;
   const businesses = await Business.findAll({ where: { slug: readBusinesses(set).map((b) => b.slug as string) }, order: [['name', 'ASC']] });
+  const firstMonthly = Math.max(0, businesses.length - MONTHLY_SCENARIOS.length);
+
   for (const [index, business] of businesses.entries()) {
     await MembershipPayment.destroy({ where: { businessId: business.id } });
-    const paidAt = addDays(on, -((index * 17) % 150));
-    const period = paymentPeriod(null, 'annual', paidAt);
-    await MembershipPayment.create({
-      businessId: business.id,
-      plan: 'annual',
-      amount: PLAN_PRICES.annual,
-      method: index % 3 === 0 ? 'cash' : 'transfer',
-      paidAt,
-      periodFrom: period.from,
-      periodUntil: period.until,
-      previousPlan: null,
-      previousPaidUntil: null,
-      registeredById: admin.id,
-      registeredByName: admin.name,
-      createdAt: new Date(`${paidAt}T15:00:00Z`),
-    }, { silent: true });
-    await business.update({ membershipPlan: 'annual', membershipPaidUntil: period.until });
+    const plan = index >= firstMonthly ? 'monthly' : 'annual';
+    // Periods back to back, oldest first, ending on the scenario's date.
+    const periods: { from: string; until: string }[] = [];
+    if (plan === 'annual') {
+      periods.push(paymentPeriod(null, 'annual', addDays(on, -((index * 17) % 150))));
+    } else {
+      let until = addDays(on, MONTHLY_SCENARIOS[index - firstMonthly]);
+      for (let n = 0; n < 2; n++) {
+        const from = addMonths(addDays(until, 1), -1);
+        periods.unshift({ from, until });
+        until = addDays(from, -1);
+      }
+    }
+    let previousPaidUntil: string | null = null;
+    for (const period of periods) {
+      // Paid a couple of days before the period starts, never in the future.
+      const paidAt = [addDays(period.from, -2), on].sort()[0];
+      await MembershipPayment.create({
+        businessId: business.id,
+        plan,
+        amount: PLAN_PRICES[plan],
+        method: index % 3 === 0 ? 'cash' : 'transfer',
+        paidAt,
+        periodFrom: period.from,
+        periodUntil: period.until,
+        previousPlan: previousPaidUntil ? plan : null,
+        previousPaidUntil,
+        registeredById: admin.id,
+        registeredByName: admin.name,
+        createdAt: new Date(`${paidAt}T15:00:00Z`),
+      }, { silent: true });
+      previousPaidUntil = period.until;
+    }
+    await business.update({ membershipPlan: plan, membershipPaidUntil: previousPaidUntil });
   }
   return businesses.length;
 }

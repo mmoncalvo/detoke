@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { formatMoney } from '../shared/money.js';
 import { Business, BusinessCategory, MembershipPayment, Order, Product, User } from '../server/models/index.js';
-import { membershipStatus } from '../shared/membership.js';
+import { membership, membershipStatus } from '../shared/membership.js';
 import { refreshDemo, seed } from '../server/services/seed.js';
 
 describe('demo data', () => {
@@ -32,11 +32,19 @@ describe('demo data', () => {
     expect(muzza?.price).toBeGreaterThanOrEqual(400);
     expect(muzza?.price).toBeLessThanOrEqual(700);
     expect(await Business.count()).toBe(31);
-    // Every demo business has an active annual membership with its payment; the real one is left alone.
+    // Demo businesses: active annual memberships plus monthly ones in every status (two payments each); the real one is left alone.
     const sample = (await Business.findAll()).filter((b) => b.id !== business.id);
     expect(sample).toHaveLength(30);
-    expect(sample.every((b) => b.membershipPlan === 'annual' && membershipStatus(b.membershipPaidUntil) === 'active')).toBe(true);
-    expect(await MembershipPayment.count()).toBe(30);
+    const annual = sample.filter((b) => b.membershipPlan === 'annual');
+    const monthly = sample.filter((b) => b.membershipPlan === 'monthly');
+    expect(annual).toHaveLength(25);
+    expect(annual.every((b) => membershipStatus(b.membershipPaidUntil) === 'active')).toBe(true);
+    expect(monthly.map((b) => membership(b).status).sort()).toEqual(['active', 'active', 'active', 'overdue', 'suspended']);
+    expect(monthly.filter((b) => membership(b).dueSoon)).toHaveLength(1);
+    expect(await MembershipPayment.count()).toBe(35);
+    const renewal = await MembershipPayment.findOne({ where: { businessId: monthly[0].id }, order: [['periodUntil', 'DESC']] });
+    expect(renewal?.periodUntil).toBe(monthly[0].membershipPaidUntil);
+    expect(renewal?.previousPaidUntil).toBe(await MembershipPayment.min('periodUntil', { where: { businessId: monthly[0].id } }));
     expect((await Business.findByPk(business.id))?.membershipPaidUntil).toBeNull();
   }, 60_000);
 
