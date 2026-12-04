@@ -10,7 +10,7 @@ import { rateLimit } from '../middleware/rateLimit.js';
 import { ok } from '../services/response.js';
 import { saveImage, upload } from '../services/upload.js';
 import { uniqueSlug } from '../services/slug.js';
-import { ownerBusinessJson } from '../services/membership.js';
+import { ownerBusinessJson, publicBusinessWhere } from '../services/membership.js';
 import { trialPaidUntil } from '../../shared/membership.js';
 
 export const authRoutes = Router();
@@ -129,12 +129,12 @@ authRoutes.put('/me/notifications', requireAuth, asyncHandler(async (req, res) =
   ok(res, userData(user));
 }));
 
-// Protected: the saved cart, with each product as it is today (unavailable ones and disabled businesses are left out)
+// Protected: the saved cart, with each product as it is today (unavailable ones and hidden businesses, disabled or suspended, are left out)
 authRoutes.get('/me/cart', requireAuth, asyncHandler(async (req, res) => {
   const lines = currentUser(req).cart ?? [];
   const products = lines.length ? await Product.findAll({
     where: { id: lines.map((l) => l.productId), isAvailable: true },
-    include: [{ model: Business, attributes: ['id', 'name', 'slug', 'logo', 'whatsapp', 'hours', 'deliveryOptions', 'paymentMethods', 'deliveryFee', 'minimumOrder'], where: { isActive: true } }],
+    include: [{ model: Business, attributes: ['id', 'name', 'slug', 'logo', 'whatsapp', 'hours', 'deliveryOptions', 'paymentMethods', 'deliveryFee', 'minimumOrder'], where: publicBusinessWhere() }],
   }) : [];
   const byId = new Map(products.map((p) => [p.id, p]));
   ok(res, lines.flatMap((line) => {

@@ -59,11 +59,11 @@ productRoutes.post('/images', requireAuth, upload.single('image'), asyncHandler(
   ok(res, { path: await saveImage(req.file, 'product') }, 201);
 }));
 
-// Public: a product
+// Public: a product of a public business (a disabled or suspended one is hidden, like its page)
 productRoutes.get('/:id', asyncHandler(async (req, res) => {
   const product = await Product.findOne({
     where: { id: req.params.id },
-    include: [{ model: Business, attributes: BUSINESS_SUMMARY }, ProductCategory],
+    include: [{ model: Business, attributes: BUSINESS_SUMMARY, where: publicBusinessWhere() }, ProductCategory],
   });
   if (!product) throw new HttpError(404, 'No encontramos ese producto');
   ok(res, product);

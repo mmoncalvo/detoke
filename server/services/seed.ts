@@ -6,7 +6,7 @@ import bcrypt from 'bcryptjs';
 import { initDb } from '../db.js';
 import { Business, BusinessCategory, ContactMessage, MembershipPayment, Order, Product, ProductCategory, User } from '../models/index.js';
 import { newPublicCode } from './orders.js';
-import { addDays, addMonths, PLAN_PRICES, paymentPeriod, today } from '../../shared/membership.js';
+import { addDays, daysBetween, PLAN_PRICES, paymentPeriod, today } from '../../shared/membership.js';
 import type { OrderStatus } from '../../shared/orders.js';
 
 const seedDir = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'data', 'seed');
@@ -101,6 +101,23 @@ export async function seedOrders(set: SeedSet = 'demo', limit = 8) {
 const MONTHLY_SCENARIOS = [20, 12, 3, -3, -20]; // active, active, due soon, overdue (grace), suspended
 
 /**
+ * Two monthly payments in a row, built forwards with paymentPeriod (as real payments are), ending on the target date
+ * or as close as month lengths allow (some dates, like Mar 30, are not the end of any monthly period).
+ */
+function monthlyRenewals(target: string) {
+  const chain = (start: string) => {
+    const first = paymentPeriod(null, 'monthly', start);
+    return [first, paymentPeriod(first.until, 'monthly', first.until)];
+  };
+  let best = chain(addDays(target, -62));
+  for (let back = 61; back >= 56; back--) {
+    const candidate = chain(addDays(target, -back));
+    if (Math.abs(daysBetween(candidate[1].until, target)) < Math.abs(daysBetween(best[1].until, target))) best = candidate;
+  }
+  return best;
+}
+
+/**
  * Sample memberships: most businesses have an active annual one, paid on different days of the last months (they stay
  * visible for at least half a year after a reseed); the last ones have monthly ones in each status (MONTHLY_SCENARIOS).
  * Replaces the payments the sample businesses had.
@@ -119,12 +136,7 @@ export async function seedMemberships(set: SeedSet = 'demo', on = today()) {
     if (plan === 'annual') {
       periods.push(paymentPeriod(null, 'annual', addDays(on, -((index * 17) % 150))));
     } else {
-      let until = addDays(on, MONTHLY_SCENARIOS[index - firstMonthly]);
-      for (let n = 0; n < 2; n++) {
-        const from = addMonths(addDays(until, 1), -1);
-        periods.unshift({ from, until });
-        until = addDays(from, -1);
-      }
+      periods.push(...monthlyRenewals(addDays(on, MONTHLY_SCENARIOS[index - firstMonthly])));
     }
     let previousPaidUntil: string | null = null;
     for (const period of periods) {

@@ -14,6 +14,7 @@ import { Progress } from '@/components/ui/progress';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/context/AuthContext';
 import { useFetch } from '@/hooks/useFetch';
+import { useMembershipToday } from '@/hooks/useMembershipToday';
 import { useTitle } from '@/hooks/useTitle';
 import { formatPrice } from '@/lib/format';
 
@@ -39,6 +40,7 @@ export default function Overview() {
     return start.toISOString();
   }, []);
   const orders = useFetch<Order[]>(`/orders/mine?since=${encodeURIComponent(today)}`);
+  const membership = useMembershipToday(business?.membership);
   if (!business) return null;
 
   if (error) return <ErrorState message={error} onRetry={reload} />;
@@ -63,10 +65,10 @@ export default function Overview() {
       </div>
 
       {/* Overdue or suspended shows as an alert on every page (layout); here only the reminder before it ends. */}
-      {business.membership?.dueSoon && (
+      {membership?.dueSoon && (
         <div className="flex flex-col gap-3 rounded-lg border border-warning/30 bg-warning/10 px-4 py-3 text-sm text-warning-foreground sm:flex-row sm:items-center">
           <CalendarClock className="hidden size-4 shrink-0 sm:block" />
-          <p className="flex-1">{membershipMessage(business.membership)} Renovala para que tu negocio siga apareciendo.</p>
+          <p className="flex-1">{membershipMessage(membership)} Renovala para que tu negocio siga apareciendo.</p>
           <Button asChild size="sm" variant="outline" className="shrink-0 border-warning/40 bg-transparent hover:bg-warning/15"><Link to="/dashboard/membership">Ver membresía</Link></Button>
         </div>
       )}

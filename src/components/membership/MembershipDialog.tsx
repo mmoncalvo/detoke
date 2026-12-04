@@ -8,6 +8,7 @@ import {
 import type { MembershipPayment } from '@shared/types';
 import { api } from '@/api';
 import { ErrorState } from '@/components/common/States';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -26,9 +27,13 @@ interface MembershipData {
 
 const short = (date: string) => formatDate(date, { day: 'numeric', month: 'short', year: 'numeric' });
 
-/** Admin: a business's membership, registering a payment (with the new date before saving) and the payment history. */
-export function MembershipDialog({ business, onClose, onChanged }: {
+/**
+ * Admin: a business's membership, registering a payment (with the new date before saving) and the payment history.
+ * Mount it with key={business.id}: each business starts with a fresh form and without the previous one's data.
+ */
+export function MembershipDialog({ business, open, onClose, onChanged }: {
   business: { id: string; name: string } | null;
+  open: boolean;
   onClose: () => void;
   /** After a payment is registered or deleted, so the list refreshes. */
   onChanged: () => void;
@@ -41,14 +46,9 @@ export function MembershipDialog({ business, onClose, onChanged }: {
   const [note, setNote] = useState('');
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState<string | null>(null);
+  const [toRemove, setToRemove] = useState<MembershipPayment | null>(null);
 
-  // Each business opens with its own plan and a fresh form.
-  useEffect(() => {
-    if (!business) return;
-    setMethod('cash');
-    setPaidAt(today());
-    setNote('');
-  }, [business]);
+  // The form starts on the business's current plan, and follows it after a payment is registered or deleted.
   useEffect(() => {
     if (!data) return;
     const current = data.membership.plan ?? 'monthly';
@@ -83,6 +83,7 @@ export function MembershipDialog({ business, onClose, onChanged }: {
 
   const remove = async (payment: MembershipPayment) => {
     if (!business) return;
+    setToRemove(null);
     setDeleting(payment.id);
     try {
       const result = await api<MembershipData>(`/admin/businesses/${business.id}/membership/payments/${payment.id}`, { method: 'DELETE' });
@@ -97,7 +98,7 @@ export function MembershipDialog({ business, onClose, onChanged }: {
   };
 
   return (
-    <Dialog open={!!business} onOpenChange={(open) => !open && !saving && onClose()}>
+    <Dialog open={open && !!business} onOpenChange={(next) => !next && !saving && !deleting && onClose()}>
       <DialogContent className="sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>Membresía de {business?.name}</DialogTitle>
@@ -187,7 +188,7 @@ export function MembershipDialog({ business, onClose, onChanged }: {
                         <Button
                           size="icon" variant="ghost" className="size-8 text-muted-foreground hover:text-destructive"
                           aria-label="Eliminar este pago" title="Eliminar este pago (vuelve al vencimiento anterior)"
-                          disabled={!!deleting} onClick={() => void remove(payment)}
+                          disabled={!!deleting} onClick={() => setToRemove(payment)}
                         >
                           {deleting === payment.id ? <Loader2 className="size-4 animate-spin" /> : <Trash2 className="size-4" />}
                         </Button>
@@ -199,6 +200,21 @@ export function MembershipDialog({ business, onClose, onChanged }: {
             </div>
           </>
         )}
+
+        <AlertDialog open={!!toRemove} onOpenChange={(next) => !next && setToRemove(null)}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>¿Eliminar este pago?</AlertDialogTitle>
+              <AlertDialogDescription>
+                {toRemove && <>Se borra el pago de {formatPrice(toRemove.amount)} del {short(toRemove.paidAt)} y {business?.name} vuelve {toRemove.previousPaidUntil ? `a vencer el ${formatDate(toRemove.previousPaidUntil)}` : 'a quedar sin pagos'}. Si fue un error, podés registrarlo de nuevo.</>}
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel variant="secondary">Cancelar</AlertDialogCancel>
+              <AlertDialogAction variant="destructive" onClick={() => toRemove && void remove(toRemove)}>Eliminar pago</AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </DialogContent>
     </Dialog>
   );

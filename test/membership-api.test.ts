@@ -4,6 +4,7 @@ import { initDb } from '../server/db.js';
 import { signToken } from '../server/middleware/requireAuth.js';
 import { AdminAction, Business, MembershipPayment, Product, User } from '../server/models/index.js';
 import { addDays, addMonths, today } from '../shared/membership.js';
+import { metaForPath } from '../server/services/pageMeta.js';
 import { app, auth, createCategories, register, request } from './helpers.js';
 
 let categories: Awaited<ReturnType<typeof createCategories>>;
@@ -56,6 +57,31 @@ describe('membership: visibility and orders', () => {
     const s = await shop('Pizzería Suspendida', addDays(today(), -8));
     expect(await listed(s)).toBe(false);
     expect((await order(s)).status).toBe(409);
+  });
+
+  it('a suspended business leaves every public place: category counts, product links, saved carts and previews', async () => {
+    const s = await shop('Panadería Suspendida', addDays(today(), -3));
+    await Business.update({ businessCategoryId: categories.bakery.id }, { where: { id: s.business.id } });
+    const bakeryCount = async () => (await request(app).get('/api/business-categories')).body.data.find((c: { id: string }) => c.id === categories.bakery.id).businessCount;
+    const buyer = await request(app).post('/api/auth/register/customer').send({ name: 'Compradora', email: 'compradora-membresia@detoke.test', password: 'secreta123' });
+    const buyerAuth = auth(buyer.body.data.token);
+    await request(app).put('/api/auth/me/cart').set(buyerAuth).send({ items: [{ productId: s.product.id, quantity: 1 }] });
+    const placed = await order(s);
+    expect(placed.status).toBe(201);
+    const orderPath = `/pedido/${placed.body.data.order.publicCode}`;
+
+    // Overdue (within the grace days): still everywhere.
+    expect(await bakeryCount()).toBe(1);
+    expect((await request(app).get(`/api/products/${s.product.id}`)).status).toBe(200);
+    expect((await request(app).get('/api/auth/me/cart').set(buyerAuth)).body.data).toHaveLength(1);
+    expect((await metaForPath(orderPath))?.image).toContain(`/api/og/business/${s.business.slug}.jpg`);
+
+    // Suspended: gone from all of them; the order preview falls back to the site image.
+    await Business.update({ membershipPaidUntil: addDays(today(), -8) }, { where: { id: s.business.id } });
+    expect(await bakeryCount()).toBe(0);
+    expect((await request(app).get(`/api/products/${s.product.id}`)).status).toBe(404);
+    expect((await request(app).get('/api/auth/me/cart').set(buyerAuth)).body.data).toHaveLength(0);
+    expect((await metaForPath(orderPath))?.image).toContain('/api/og/site.jpg');
   });
 
   it('public responses never include the membership', async () => {

@@ -3,12 +3,14 @@ import { Link, useLocation } from 'react-router-dom';
 import { membershipMessage, type Membership } from '@shared/membership';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { useMembershipToday } from '@/hooks/useMembershipToday';
 
 /** Panel-wide notice for the owner once the membership is overdue or suspended (the reminder before it ends lives in Resumen and Membresía). */
-export function MembershipAlert({ membership }: { membership: Membership }) {
+export function MembershipAlert({ membership: loaded }: { membership: Membership }) {
   const { pathname } = useLocation();
+  const membership = useMembershipToday(loaded);
   // The Membresía page already says all of it.
-  if (membership.status === 'active' || pathname === '/dashboard/membership') return null;
+  if (!membership || membership.status === 'active' || pathname === '/dashboard/membership') return null;
   const suspended = membership.status === 'suspended';
   return (
     <Alert variant={suspended ? 'destructive' : 'warning'} className={`mb-5 ${suspended ? 'border-destructive/40 bg-destructive/5' : ''}`}>

@@ -12,6 +12,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/context/AuthContext';
 import { useFetch } from '@/hooks/useFetch';
+import { useMembershipToday } from '@/hooks/useMembershipToday';
 import { useTitle } from '@/hooks/useTitle';
 import { formatPrice } from '@/lib/format';
 
@@ -30,20 +31,27 @@ function Fact({ label, children }: { label: string; children: React.ReactNode })
 /** Owner: where the membership stands, its payments, the plans and how to pay. */
 export default function Membership() {
   useTitle('Membresía');
-  const { business } = useAuth();
+  const { business, setBusiness } = useAuth();
   const { data, error, loading, reload } = useFetch<{ membership: MembershipData; payments: OwnMembershipPayment[] }>('/businesses/me/membership');
 
-  // A payment registered while the page is open arrives live (business:status): reload the history.
+  // A payment registered or deleted while the page is open arrives live (business:status): fetch the history again.
   const livePaidUntil = business?.membership?.paidUntil;
   useEffect(() => {
     if (data && livePaidUntil !== undefined && livePaidUntil !== data.membership.paidUntil) reload();
   }, [livePaidUntil]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (error) return <ErrorState message={error} onRetry={reload} />;
-  if (loading || !data) return <div className="space-y-4"><Skeleton className="h-40 w-full" /><Skeleton className="h-56 w-full" /></div>;
+  // What was just fetched is the latest: the session's copy (alerts, Resumen) follows it.
+  useEffect(() => {
+    if (!data || !business?.membership) return;
+    const { plan, paidUntil } = data.membership;
+    if (business.membership.plan !== plan || business.membership.paidUntil !== paidUntil) setBusiness({ ...business, membership: data.membership });
+  }, [data]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // The live value wins over the fetched one: it is updated when an admin registers a payment.
-  const membership = business?.membership ?? data.membership;
+  // Recomputed for today, so a page left open across days does not keep an old status.
+  const membership = useMembershipToday(data?.membership);
+
+  if (error) return <ErrorState message={error} onRetry={reload} />;
+  if (loading || !data || !membership) return <div className="space-y-4"><Skeleton className="h-40 w-full" /><Skeleton className="h-56 w-full" /></div>;
 
   return (
     <div className="space-y-5">

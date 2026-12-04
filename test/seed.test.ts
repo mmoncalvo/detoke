@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { formatMoney } from '../shared/money.js';
 import { Business, BusinessCategory, MembershipPayment, Order, Product, User } from '../server/models/index.js';
-import { membership, membershipStatus } from '../shared/membership.js';
+import { addDays, addMonths, membership, membershipStatus } from '../shared/membership.js';
 import { refreshDemo, seed } from '../server/services/seed.js';
 
 describe('demo data', () => {
@@ -45,6 +45,10 @@ describe('demo data', () => {
     const renewal = await MembershipPayment.findOne({ where: { businessId: monthly[0].id }, order: [['periodUntil', 'DESC']] });
     expect(renewal?.periodUntil).toBe(monthly[0].membershipPaidUntil);
     expect(renewal?.previousPaidUntil).toBe(await MembershipPayment.min('periodUntil', { where: { businessId: monthly[0].id } }));
+    // Sample periods are the ones a real payment would cover: one month (or year) from the first day, back to back.
+    const payments = await MembershipPayment.findAll({ order: [['businessId', 'ASC'], ['periodFrom', 'ASC']] });
+    for (const p of payments) expect(p.periodUntil).toBe(addDays(addMonths(p.periodFrom, p.plan === 'annual' ? 12 : 1), -1));
+    for (const p of payments.filter((x) => x.previousPaidUntil)) expect(p.periodFrom).toBe(addDays(p.previousPaidUntil!, 1));
     expect((await Business.findByPk(business.id))?.membershipPaidUntil).toBeNull();
   }, 60_000);
 

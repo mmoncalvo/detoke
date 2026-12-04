@@ -151,11 +151,11 @@ adminRoutes.post('/businesses/:id/membership/payments', requireAuth, requireAdmi
       registeredByName: admin.name,
     }, { transaction });
     await business.update({ membershipPlan: data.plan, membershipPaidUntil: period.until }, { transaction });
+    await AdminAction.create({ adminId: admin.id, action: 'membership.payment', targetUserId: business.ownerId, targetBusinessId: business.id, details: { name: business.name, plan: data.plan, amount: data.amount, method: data.method, until: created.periodUntil } }, { transaction });
     return created;
   });
 
   const business = (await Business.findByPk(id))!;
-  await AdminAction.create({ adminId: admin.id, action: 'membership.payment', targetUserId: business.ownerId, targetBusinessId: business.id, details: { name: business.name, plan: data.plan, amount: data.amount, method: data.method, until: payment.periodUntil } });
   emitBusinessStatus(business);
   console.log(`[admin] ${admin.email} registered a ${data.plan} payment for ${business.slug}, paid until ${payment.periodUntil}`);
   ok(res, { payment, membership: membership(business), payments: await paymentsOf(business.id) }, 201);
@@ -171,13 +171,13 @@ adminRoutes.delete('/businesses/:id/membership/payments/:paymentId', requireAuth
     if (!latest || latest.id !== req.params.paymentId) throw new HttpError(409, 'Solo se puede eliminar el último pago registrado');
     await business.update({ membershipPlan: latest.previousPlan, membershipPaidUntil: latest.previousPaidUntil }, { transaction });
     await latest.destroy({ transaction });
+    await AdminAction.create({ adminId: admin.id, action: 'membership.payment.delete', targetUserId: business.ownerId, targetBusinessId: business.id, details: { name: business.name, plan: latest.plan, amount: latest.amount, paidAt: latest.paidAt, until: latest.periodUntil } }, { transaction });
     return latest;
   });
 
   const business = (await Business.findByPk(id))!;
-  await AdminAction.create({ adminId: admin.id, action: 'membership.payment.delete', targetUserId: business.ownerId, targetBusinessId: business.id, details: { name: business.name, plan: payment.plan, amount: payment.amount, paidAt: payment.paidAt, until: payment.periodUntil } });
   emitBusinessStatus(business);
-  console.log(`[admin] ${admin.email} deleted a membership payment of ${business.slug}`);
+  console.log(`[admin] ${admin.email} deleted a ${payment.plan} membership payment of ${business.slug}, paid until ${business.membershipPaidUntil ?? 'never'}`);
   ok(res, { membership: membership(business), payments: await paymentsOf(business.id) });
 }));
 

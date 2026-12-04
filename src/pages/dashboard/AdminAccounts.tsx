@@ -118,7 +118,13 @@ export default function AdminAccounts() {
   }, [term, category, status, type, membershipFilter, page]);
   const { data, error, loading, reload } = useFetch<Page<AdminAccount>>(`/admin/users?${query}`);
 
+  // The business stays set while the dialog closes, so it animates out with its content.
   const [membershipOf, setMembershipOf] = useState<{ id: string; name: string } | null>(null);
+  const [membershipOpen, setMembershipOpen] = useState(false);
+  const openMembership = (business: { id: string; name: string }) => {
+    setMembershipOf({ id: business.id, name: business.name });
+    setMembershipOpen(true);
+  };
   const [toDisable, setToDisable] = useState<AdminAccount | null>(null);
   const [toDelete, setToDelete] = useState<AdminAccount | null>(null);
   const [reason, setReason] = useState('');
@@ -319,7 +325,7 @@ export default function AdminAccounts() {
                       {account.business ? (
                         <button
                           type="button"
-                          onClick={() => setMembershipOf(account.business)}
+                          onClick={() => openMembership(account.business!)}
                           className="-mx-1.5 flex cursor-pointer flex-col items-start gap-0.5 rounded-md px-1.5 py-1 text-left transition-colors hover:bg-secondary/70"
                           aria-label={`Membresía de ${account.business.name}`}
                         >
@@ -354,7 +360,7 @@ export default function AdminAccounts() {
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end" className="min-w-48">
                             {account.business && (
-                              <DropdownMenuItem onSelect={() => setMembershipOf(account.business)}><CreditCard /> Membresía y pagos</DropdownMenuItem>
+                              <DropdownMenuItem onSelect={() => openMembership(account.business!)}><CreditCard /> Membresía y pagos</DropdownMenuItem>
                             )}
                             {account.business?.isActive && account.business.membership.status !== 'suspended' && (
                               <DropdownMenuItem asChild><Link to={`/negocio/${account.business.slug}`}><ExternalLink /> Ver página</Link></DropdownMenuItem>
@@ -397,7 +403,7 @@ export default function AdminAccounts() {
         </>
       )}
 
-      <MembershipDialog business={membershipOf} onClose={() => setMembershipOf(null)} onChanged={reload} />
+      <MembershipDialog key={membershipOf?.id} business={membershipOf} open={membershipOpen} onClose={() => setMembershipOpen(false)} onChanged={reload} />
 
       <AlertDialog open={!!picked} onOpenChange={(open) => !open && !entering && setPicked(null)}>
         <AlertDialogContent>

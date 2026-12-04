@@ -10,6 +10,7 @@ import { statusLabel } from '../../shared/orders.js';
 import { config } from '../config.js';
 import { asyncHandler } from '../middleware/errorHandler.js';
 import { Business, BusinessCategory, Order } from '../models/index.js';
+import { isMembershipVisible } from '../../shared/membership.js';
 import { publicBusinessWhere } from './membership.js';
 
 export interface PageMeta {
@@ -32,14 +33,16 @@ const ogImage = (slug: string, version: Date) => `${config.appUrl}/api/og/busine
 
 /** Order preview: number, business, how many products, total, pickup or delivery and status. Nothing about the customer. */
 async function orderMeta(code: string): Promise<PageMeta | null> {
-  const order = await Order.findOne({ where: { publicCode: code }, include: [{ model: Business, attributes: ['name', 'slug', 'updatedAt'] }] });
+  const order = await Order.findOne({ where: { publicCode: code }, include: [{ model: Business, attributes: ['name', 'slug', 'updatedAt', 'isActive', 'membershipPaidUntil'] }] });
   if (!order?.business) return null;
+  // A hidden business (disabled or suspended) has no preview image of its own: use the site's.
+  const visible = order.business.isActive && isMembershipVisible(order.business.membershipPaidUntil);
   const count = order.items.reduce((sum, i) => sum + i.quantity, 0);
   return {
     title: `Pedido #${order.number} · ${order.business.name}`,
     description: [plural(count, 'producto', 'productos'), `Total ${formatMoney(order.total)}`, DELIVERY_LABELS[order.fulfillment], `Estado: ${statusLabel(order.status)}`].join(' · '),
     url: `${config.appUrl}/pedido/${encodeURIComponent(order.publicCode)}`,
-    image: ogImage(order.business.slug, order.business.updatedAt),
+    image: visible ? ogImage(order.business.slug, order.business.updatedAt) : `${config.appUrl}/api/og/site.jpg`,
     imageAlt: order.business.name,
   };
 }
