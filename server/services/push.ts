@@ -36,7 +36,7 @@ export function forgetVapidKeys() {
 }
 
 // The push services ask for a contact: the public https address, or an email.
-const subject = () => (config.appUrl.startsWith('https://') ? config.appUrl : `mailto:${config.contact.email ?? 'hola@detoke.test'}`);
+const subject = () => (config.appUrl.startsWith('https://') ? config.appUrl : `mailto:${config.contact.email ?? 'mms2185@gmail.com'}`);
 
 const host = (endpoint: string) => {
   try {

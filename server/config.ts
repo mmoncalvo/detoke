@@ -68,7 +68,7 @@ export const config = {
   uploadsStorage: uploadsStorage(),
   /** Shown on the contact page and used as the destination of the contact form. */
   contact: {
-    email: process.env.CONTACT_EMAIL?.trim() || (isProduction ? null : 'hola@detoke.test'),
+    email: process.env.CONTACT_EMAIL?.trim() || (isProduction ? null : 'mms2185@gmail.com'),
     whatsapp: process.env.CONTACT_WHATSAPP?.trim() || null,
     hours: process.env.CONTACT_HOURS?.trim() || 'Lunes a viernes de 9 a 18',
   },
