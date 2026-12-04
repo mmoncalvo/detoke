@@ -19,7 +19,8 @@ export function createApp({ scriptHashes = [] as string[] } = {}) {
   app.use(securityHeaders({ scriptHashes }));
   app.use(permissionsPolicy);
   app.use(compression());
-  if (!config.isProduction && !config.isTest) app.use(morgan('dev'));
+  // if (!config.isProduction && !config.isTest) app.use(morgan('dev'));
+  app.use(morgan('dev'));
   app.use('/api', cors({ origin: config.isProduction ? config.corsOrigins : true }));
   app.use(express.json({ limit: '100kb' }));
   // Uploads can live on a mounted disk (UPLOADS_DIR); seed photos ship in the repo.
