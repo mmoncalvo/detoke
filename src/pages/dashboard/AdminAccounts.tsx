@@ -324,11 +324,11 @@ export default function AdminAccounts() {
                           aria-label={`Membresía de ${account.business.name}`}
                         >
                           <MembershipBadge membership={account.business.membership} />
-                          <span className="whitespace-nowrap text-xs font-medium text-foreground/80">
-                            {account.business.membership.paidUntil
-                              ? <>{account.business.membership.status === 'active' ? 'Vence' : 'Venció'} el {formatDate(account.business.membership.paidUntil, { day: 'numeric', month: 'short', year: 'numeric' })}</>
-                              : 'Sin pagos · Registrar pago'}
-                          </span>
+                          {account.business.membership.paidUntil && (
+                            <span className="whitespace-nowrap text-[11px] leading-tight text-muted-foreground">
+                              {formatDate(account.business.membership.paidUntil, { day: 'numeric', month: 'short', year: 'numeric' })}
+                            </span>
+                          )}
                         </button>
                       ) : <span className="text-muted-foreground">—</span>}
                     </TableCell>
