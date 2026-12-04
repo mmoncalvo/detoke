@@ -110,6 +110,7 @@ export function sendVerificationEmail(account: Pick<User, 'id' | 'email' | 'name
     action: { label: 'Confirmar mi email', url: verificationUrl(account) },
     footer: `El link vence en ${VERIFY_EMAIL_HOURS} horas. Si no creaste una cuenta en Detoke, ignorá este mensaje.`,
   });
+  console.log("verificationUrl:", verificationUrl(account))
   return sendMail({ to: account.email, subject: 'Confirmá tu email en Detoke', text, html }, 'verify email');
 }
 
