@@ -37,6 +37,15 @@ function database(): DatabaseConfig {
   return { dialect: 'sqlite', storage: path.resolve(sqlitePath || 'database.sqlite') };
 }
 
+const databaseConfig = database();
+
+function uploadsStorage(): 'database' | 'disk' {
+  const value = process.env.UPLOADS_STORAGE?.trim();
+  if (value === 'database' || value === 'disk') return value;
+  if (value) console.warn(`[config] UPLOADS_STORAGE must be database or disk, not ${value}: using the default`);
+  return databaseConfig.dialect === 'postgres' ? 'database' : 'disk';
+}
+
 // Render sets RENDER_EXTERNAL_URL to the service's public address: use it when APP_URL is missing.
 const appUrl = (process.env.APP_URL?.trim() || process.env.RENDER_EXTERNAL_URL?.trim() || 'http://localhost:3000').replace(/\/$/, '');
 if (isProduction && appUrl.includes('localhost')) console.warn(`[config] APP_URL is ${appUrl} in production: set it to the public address, or Google sign-in will fail`);
@@ -45,13 +54,18 @@ export const config = {
   isProduction,
   isTest,
   port: Number(read('PORT', '3000')),
-  database: database(),
+  database: databaseConfig,
   jwtSecret: read('JWT_SECRET', 'dev-secret-cambiar', { requiredInProduction: true }),
   /** Folder published on /data (images and uploads). */
   dataDir: path.resolve('data'),
   /** Upload folder. Tests use a temporary one. */
   uploadsDir: isTest ? path.join(os.tmpdir(), 'detoke-test-uploads') : path.resolve(process.env.UPLOADS_DIR?.trim() || 'data/uploads'),
   maxUploadBytes: 8 * 1024 * 1024,
+  /**
+   * Where uploaded images are kept: `database` (survives deploys on hosts without a persistent disk, the
+   * default with Postgres) or `disk` (UPLOADS_DIR, the default with SQLite). Images already stored either way keep working.
+   */
+  uploadsStorage: uploadsStorage(),
   /** Shown on the contact page and used as the destination of the contact form. */
   contact: {
     email: process.env.CONTACT_EMAIL?.trim() || (isProduction ? null : 'hola@detoke.test'),
@@ -64,6 +78,12 @@ export const config = {
   contactRateLimit: isTest ? 1000 : 5,
   /** Password changes per IP and 15 minutes. */
   passwordRateLimit: isTest ? 1000 : 10,
+  /** Failed sign-ins per IP and 15 minutes, and per email and 15 minutes (guessing passwords). */
+  loginRateLimit: { perIp: isTest ? 1000 : 20, perEmail: isTest ? 5 : 8 },
+  /** New accounts per IP and hour. */
+  registerRateLimit: isTest ? 1000 : 10,
+  /** Verification emails sent again per IP and hour. */
+  verifyEmailRateLimit: isTest ? 1000 : 5,
   /** Without a host, contact messages are only stored. */
   smtp: {
     host: process.env.SMTP_HOST?.trim() || null,

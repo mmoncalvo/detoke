@@ -1,11 +1,10 @@
 // Image uploads: validated, resized with sharp and stored as WebP.
 import crypto from 'node:crypto';
-import fs from 'node:fs/promises';
-import path from 'node:path';
 import multer from 'multer';
 import sharp from 'sharp';
 import { config } from '../config.js';
 import { HttpError } from '../middleware/errorHandler.js';
+import { saveUpload } from './storage.js';
 
 const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
@@ -38,8 +37,5 @@ export async function saveImage(file: Express.Multer.File | undefined, preset: k
     throw new HttpError(400, 'No pudimos leer la imagen, probá con otra');
   }
 
-  await fs.mkdir(config.uploadsDir, { recursive: true });
-  const name = `${preset}-${crypto.randomUUID()}.webp`;
-  await fs.writeFile(path.join(config.uploadsDir, name), buffer);
-  return `/data/uploads/${name}`;
+  return saveUpload(`${preset}-${crypto.randomUUID()}.webp`, buffer);
 }

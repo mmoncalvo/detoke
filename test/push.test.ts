@@ -24,7 +24,7 @@ import { app, auth, createCategories, register, request } from './helpers.js';
 let shop: Awaited<ReturnType<typeof register>>;
 let pizza: Product;
 
-const subscription = (name: string) => ({ endpoint: `https://push.example.com/${name}`, keys: { p256dh: 'BPkey', auth: 'authkey' } });
+const subscription = (name: string) => ({ endpoint: `https://fcm.googleapis.com/fcm/send/${name}`, keys: { p256dh: 'BPkey', auth: 'authkey' } });
 const subscribe = (name: string, extra: { orderCode?: string; token?: string } = {}) => {
   const req = request(app).post('/api/push/subscribe');
   if (extra.token) req.set(auth(extra.token));

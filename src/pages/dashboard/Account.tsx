@@ -108,7 +108,7 @@ export function ProfileCard() {
           </Field>
           <div className="sm:col-span-2">
             <Field id="account-delivery" label="Dirección de entrega (opcional)" hint="La usamos para completar tus pedidos con delivery.">
-              <Input id="account-delivery" noAutofill placeholder="Calle, número y piso" value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} />
+              <Input id="account-delivery" noAutofill placeholder="Ej: Asencio 1234, apto 2" value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} />
             </Field>
           </div>
           <div className="sm:col-span-2">

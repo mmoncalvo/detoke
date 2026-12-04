@@ -72,9 +72,19 @@ googleRoutes.get('/callback', asyncHandler(async (req, res) => {
   if (user?.disabledAt) return finish(res, { error: 'disabled' });
 
   if (user) {
-    await user.update({ googleId: profile.sub, avatarUrl: user.avatarUrl ?? profile.picture });
+    const sameEmail = user.email === profile.email;
+    // Someone could have registered this email with a password before its owner arrived, without
+    // confirming it. Google proves who owns the email: that unconfirmed password stops working.
+    const unconfirmedPassword = sameEmail && !user.googleId && !user.emailVerifiedAt && !!user.passwordHash;
+    if (unconfirmedPassword) console.warn(`[google] Account ${user.id}: unconfirmed password removed when linking Google`);
+    await user.update({
+      googleId: profile.sub,
+      avatarUrl: user.avatarUrl ?? profile.picture,
+      ...(sameEmail && !user.emailVerifiedAt ? { emailVerifiedAt: new Date() } : {}),
+      ...(unconfirmedPassword ? { passwordHash: null } : {}),
+    });
   } else {
-    user = await User.create({ email: profile.email, name: profile.name, googleId: profile.sub, avatarUrl: profile.picture, role: as, passwordHash: null });
+    user = await User.create({ email: profile.email, name: profile.name, googleId: profile.sub, avatarUrl: profile.picture, role: as, passwordHash: null, emailVerifiedAt: new Date() });
   }
 
   finish(res, { code: issueLoginCode(user.id) });

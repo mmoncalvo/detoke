@@ -359,7 +359,7 @@ export default function BusinessPage() {
                         });
                         if (!done) glideRef.current = cancel;
                       }}
-                      className={`shrink-0 rounded-full px-3 py-1 text-sm font-medium transition-colors ${activeSection === s.id ? 'bg-primary text-primary-foreground hover:bg-primary' : 'bg-secondary hover:bg-accent'}`}
+                      className={`shrink-0 rounded-full px-3 py-1.5 text-sm font-medium transition-colors ${activeSection === s.id ? 'bg-primary text-primary-foreground hover:bg-primary' : 'bg-secondary hover:bg-accent'}`}
                     >
                       {s.name}
                     </a>

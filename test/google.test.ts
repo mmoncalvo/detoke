@@ -5,6 +5,7 @@ import { config } from '../server/config.js';
 import { initDb } from '../server/db.js';
 import { User } from '../server/models/index.js';
 import { exchangeCode, type GoogleProfile } from '../server/services/google.js';
+import { verificationToken } from '../server/services/mail.js';
 import { app, auth, createCategories, register, request } from './helpers.js';
 
 vi.mock('../server/services/google.js', async (original) => ({
@@ -77,6 +78,9 @@ describe('google sign-in', () => {
     expect(session.body.data.user.email).toBe('nueva@gmail.com');
 
     const seller = await register(categories.pizzas.id);
+    // The seller confirmed the email, so their password keeps working after linking Google.
+    const token = verificationToken(seller.user);
+    expect((await request(app).post('/api/auth/verify-email').send({ token })).status).toBe(200);
     const linked = await signInWithGoogle(profile({ sub: 'g-2', email: seller.user.email }));
     const linkedSession = await exchange(linked.searchParams.get('code')!);
     expect(linkedSession.body.data.user.id).toBe(seller.user.id);
@@ -85,6 +89,21 @@ describe('google sign-in', () => {
 
     const password = await request(app).post('/api/auth/login').send({ email: seller.user.email, password: 'secreta123' });
     expect(password.status).toBe(200);
+  });
+
+  it('drops the password of an unconfirmed account when its real owner arrives with Google', async () => {
+    // Someone registers an email that is not theirs, with a password, and never confirms it.
+    const planted = await request(app).post('/api/auth/register/customer').send({ name: 'Intruso', email: 'duena@gmail.com', password: 'secreta123' });
+    expect(planted.status).toBe(201);
+    expect(planted.body.data.user.emailVerified).toBe(false);
+
+    const landing = await signInWithGoogle(profile({ sub: 'g-duena', email: 'duena@gmail.com' }));
+    const session = await exchange(landing.searchParams.get('code')!);
+    expect(session.body.data.user).toMatchObject({ id: planted.body.data.user.id, emailVerified: true });
+
+    const intruder = await request(app).post('/api/auth/login').send({ email: 'duena@gmail.com', password: 'secreta123' });
+    expect(intruder.status).toBe(401);
+    expect(intruder.body.error).toBe('Esta cuenta usa Google para ingresar');
   });
 
   it('tells Google-only accounts to use Google', async () => {

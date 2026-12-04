@@ -9,6 +9,8 @@ export class User extends Model {
   @PrimaryKey @Column({ type: DataType.STRING, defaultValue: () => crypto.randomUUID() }) id!: string;
 
   @Column({ type: DataType.STRING, allowNull: false, unique: true }) email!: string;
+  /** When the owner proved the email is theirs (link sent by email, or Google). null until then. */
+  @Column(DataType.DATE) emailVerifiedAt!: Date | null;
   /** null for accounts that only sign in with Google. */
   @Column(DataType.STRING) passwordHash!: string | null;
   @Column({ type: DataType.STRING, unique: true }) googleId!: string | null;

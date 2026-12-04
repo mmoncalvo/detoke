@@ -12,6 +12,7 @@ import { asyncHandler } from '../middleware/errorHandler.js';
 import { Business, BusinessCategory, Order } from '../models/index.js';
 import { isMembershipVisible } from '../../shared/membership.js';
 import { publicBusinessWhere } from './membership.js';
+import { readUpload, UPLOADS_PREFIX } from './storage.js';
 
 export interface PageMeta {
   title: string;
@@ -108,13 +109,16 @@ export function injectMeta(html: string, meta: PageMeta) {
 }
 
 // ------------------------------------------------------------------ preview image
-/** Where a stored image lives on disk: an upload, a seed photo or a public file. */
-function localImagePath(stored: string | null | undefined) {
+/** The bytes of a stored image: an upload (database or disk), a seed photo or a public file. */
+async function readStoredImage(stored: string | null | undefined): Promise<Buffer | null> {
   if (!stored || /^(https?:|data:)/.test(stored)) return null;
-  if (stored.startsWith('/data/uploads/')) return path.join(config.uploadsDir, path.basename(stored));
-  if (stored.startsWith('/data/')) return path.join(config.dataDir, stored.slice('/data/'.length));
-  if (stored.startsWith('/')) return path.join(path.resolve('public'), stored.slice(1));
-  return path.join(config.dataDir, 'images', path.basename(stored));
+  if (stored.startsWith(UPLOADS_PREFIX)) return readUpload(path.basename(stored));
+  const file = stored.startsWith('/data/')
+    ? path.join(config.dataDir, path.normalize(stored.slice('/data/'.length)).replace(/^(\.\.[/\\])+/, ''))
+    : stored.startsWith('/')
+      ? path.join(path.resolve('public'), path.normalize(stored.slice(1)).replace(/^(\.\.[/\\])+/, ''))
+      : path.join(config.dataDir, 'images', path.basename(stored));
+  return fs.readFile(file).catch(() => null);
 }
 
 /** The brand's awning along the bottom edge: shapes only, so it needs no fonts. */
@@ -133,10 +137,10 @@ export async function businessPreviewImage(business: Business) {
 
   let base: Buffer | null = null;
   for (const candidate of [business.coverImage, ...(business.gallery ?? []), business.logo]) {
-    const file = localImagePath(candidate);
-    if (!file) continue;
+    const bytes = await readStoredImage(candidate);
+    if (!bytes) continue;
     try {
-      base = await sharp(await fs.readFile(file)).rotate().resize(OG_WIDTH, OG_HEIGHT, { fit: 'cover' }).toBuffer();
+      base = await sharp(bytes).rotate().resize(OG_WIDTH, OG_HEIGHT, { fit: 'cover' }).toBuffer();
       break;
     } catch {
       /* missing or unreadable: try the next one */

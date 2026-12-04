@@ -98,6 +98,8 @@ export type Theme = 'light' | 'dark';
 export interface User {
   id: string;
   email: string;
+  /** Whether the owner confirmed the email with the link we sent (or signed in with Google). */
+  emailVerified: boolean;
   name: string;
   phone: string | null;
   role: UserRole;

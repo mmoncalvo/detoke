@@ -12,8 +12,11 @@ export const MEMBERSHIP_ATTRIBUTES = ['membershipPlan', 'membershipPaidUntil'];
  */
 export const publicBusinessWhere = (on = today()): WhereOptions => ({ isActive: true, membershipPaidUntil: { [Op.gte]: visibleSince(on) } });
 
-/** Public attributes of a business: everything but the membership. */
-export const publicBusinessAttributes = { exclude: MEMBERSHIP_ATTRIBUTES };
+/** Internal fields that never leave in public responses: who owns it and why an admin disabled it. */
+const INTERNAL_ATTRIBUTES = ['ownerId', 'disabledAt', 'disabledReason'];
+
+/** Public attributes of a business: everything but the membership and the internal fields. */
+export const publicBusinessAttributes = { exclude: [...MEMBERSHIP_ATTRIBUTES, ...INTERNAL_ATTRIBUTES] };
 
 /** A business as its owner (or an admin) sees it: with the membership status. */
 export function ownerBusinessJson(business: Business | null) {

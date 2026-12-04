@@ -1,11 +1,12 @@
 // Validation shared by the API and the forms. Messages are shown to users.
 import { z } from 'zod';
+import { isPushServiceUrl } from './push.js';
 import { CONTACT_REASONS, CONTACT_STATUSES } from './contact.js';
 import { isDate, MEMBERSHIP_PAYMENT_METHODS, MEMBERSHIP_PLANS } from './membership.js';
 import { ORDER_STATUSES } from './orders.js';
 import { DAYS, DELIVERY_OPTIONS, normalizeWhatsapp, PAYMENT_METHODS, type BusinessHours } from './business.js';
 
-const required = (label: string, max = 120) => z.string({ required_error: `Completá ${label}` }).trim().min(1, `Completá ${label}`).max(max, `Máximo ${max} caracteres`);
+const required = (label: string, max = 120) => z.string({ error: `Completá ${label}` }).trim().min(1, `Completá ${label}`).max(max, `Máximo ${max} caracteres`);
 
 const optionalText = (max: number) =>
   z.string().trim().max(max, `Máximo ${max} caracteres`).nullish().transform((v) => v || null);
@@ -19,7 +20,7 @@ const optionalUrl = z
   .refine((v) => v === null || z.string().url().safeParse(v).success, 'Ingresá una dirección web válida');
 
 const whatsapp = z
-  .string({ required_error: 'Completá el WhatsApp' })
+  .string({ error: 'Completá el WhatsApp' })
   .transform(normalizeWhatsapp)
   .refine((v) => /^[1-9]\d{9,14}$/.test(v), 'Ingresá un número válido, por ejemplo 099 123 456');
 
@@ -31,7 +32,7 @@ const optionalPhone = z
   .refine((v) => v === null || /^[+\d][\d\s()-]{6,20}$/.test(v), 'Ingresá un teléfono válido');
 
 const money = (label: string) =>
-  z.coerce.number({ invalid_type_error: `Ingresá ${label}` }).min(0, 'No puede ser negativo').max(99_999_999, 'El valor es demasiado alto');
+  z.coerce.number({ error: `Ingresá ${label}` }).min(0, 'No puede ser negativo').max(99_999_999, 'El valor es demasiado alto');
 
 const optionalMoney = z.preprocess((v) => (v === '' || v === undefined ? null : v), money('un número').nullable());
 
@@ -46,8 +47,8 @@ export const hoursSchema = z.object(Object.fromEntries(DAYS.map((day) => [day, d
 
 export const accountSchema = z.object({
   name: required('tu nombre'),
-  email: z.string({ required_error: 'Completá el email' }).trim().toLowerCase().email('Ingresá un email válido'),
-  password: z.string({ required_error: 'Elegí una contraseña' }).min(8, 'Usá al menos 8 caracteres').max(72, 'Máximo 72 caracteres'),
+  email: z.string({ error: 'Completá el email' }).trim().toLowerCase().email('Ingresá un email válido'),
+  password: z.string({ error: 'Elegí una contraseña' }).min(8, 'Usá al menos 8 caracteres').max(72, 'Máximo 72 caracteres'),
 });
 
 export const newBusinessSchema = z.object({
@@ -71,16 +72,18 @@ export const themeSchema = z.object({ theme: z.enum(['light', 'dark'], { message
 
 /** Order codes saved in this browser, to attach them to the account. */
 /** A browser's push subscription (PushSubscription.toJSON()), and optionally an order to follow by code. */
+const pushEndpoint = z.string().url().max(1024).refine(isPushServiceUrl, 'Ese servicio de notificaciones no es válido');
+
 export const pushSubscribeSchema = z.object({
   subscription: z.object({
-    endpoint: z.string().url().max(1024),
+    endpoint: pushEndpoint,
     keys: z.object({ p256dh: z.string().min(1).max(255), auth: z.string().min(1).max(255) }),
   }),
   orderCode: z.string().min(6).max(32).optional(),
   /** Sent by the service worker when the browser replaced its subscription. */
-  previousEndpoint: z.string().url().max(1024).optional(),
+  previousEndpoint: pushEndpoint.optional(),
 });
-export const pushUnsubscribeSchema = z.object({ endpoint: z.string().url().max(1024) });
+export const pushUnsubscribeSchema = z.object({ endpoint: pushEndpoint });
 
 export const claimOrdersSchema = z.object({ codes: z.array(z.string().min(6).max(32)).max(50) });
 
@@ -97,33 +100,33 @@ export const passwordChangeSchema = z
     /** Not needed by accounts that only sign in with Google and have no password yet. */
     currentPassword: z.string().optional(),
     newPassword: accountSchema.shape.password,
-    confirmPassword: z.string({ required_error: 'Repetí la contraseña nueva' }),
+    confirmPassword: z.string({ error: 'Repetí la contraseña nueva' }),
   })
   .refine((data) => data.newPassword === data.confirmPassword, { path: ['confirmPassword'], message: 'Las contraseñas no coinciden' });
 
 /** An admin disabling or enabling a business. */
 export const businessStatusSchema = z.object({
-  disabled: z.boolean({ required_error: 'Indicá si se deshabilita o se habilita' }),
+  disabled: z.boolean({ error: 'Indicá si se deshabilita o se habilita' }),
   reason: optionalText(300),
 });
 
 export const businessVerifiedSchema = z.object({
-  verified: z.boolean({ required_error: 'Indicá si el negocio está verificado' }),
+  verified: z.boolean({ error: 'Indicá si el negocio está verificado' }),
 });
 
 /** An admin registering a membership payment received in cash or by transfer. */
 export const membershipPaymentSchema = z.object({
-  plan: z.enum(MEMBERSHIP_PLANS, { errorMap: () => ({ message: 'Elegí el plan' }) }),
-  method: z.enum(MEMBERSHIP_PAYMENT_METHODS, { errorMap: () => ({ message: 'Elegí cómo pagó' }) }),
-  amount: z.coerce.number({ invalid_type_error: 'Ingresá el monto' }).positive('El monto tiene que ser mayor a cero').max(9_999_999, 'El valor es demasiado alto'),
-  paidAt: z.string({ required_error: 'Indicá la fecha del pago' }).refine(isDate, 'Ingresá una fecha válida'),
+  plan: z.enum(MEMBERSHIP_PLANS, { error: 'Elegí el plan' }),
+  method: z.enum(MEMBERSHIP_PAYMENT_METHODS, { error: 'Elegí cómo pagó' }),
+  amount: z.coerce.number({ error: 'Ingresá el monto' }).positive('El monto tiene que ser mayor a cero').max(9_999_999, 'El valor es demasiado alto'),
+  paidAt: z.string({ error: 'Indicá la fecha del pago' }).refine(isDate, 'Ingresá una fecha válida'),
   note: optionalText(300),
 });
 export type MembershipPaymentInput = z.input<typeof membershipPaymentSchema>;
 
 export const loginSchema = z.object({
-  email: z.string({ required_error: 'Completá el email' }).trim().toLowerCase().email('Ingresá un email válido'),
-  password: z.string({ required_error: 'Completá la contraseña' }).min(1, 'Completá la contraseña'),
+  email: z.string({ error: 'Completá el email' }).trim().toLowerCase().email('Ingresá un email válido'),
+  password: z.string({ error: 'Completá la contraseña' }).min(1, 'Completá la contraseña'),
 });
 
 export const businessUpdateSchema = z
@@ -157,7 +160,7 @@ export const businessUpdateSchema = z
 export const productSchema = z.object({
   name: required('el nombre del producto', 100),
   description: optionalText(500),
-  price: z.coerce.number({ invalid_type_error: 'Ingresá el precio' }).positive('El precio debe ser mayor a cero').max(99_999_999, 'El valor es demasiado alto'),
+  price: z.coerce.number({ error: 'Ingresá el precio' }).positive('El precio debe ser mayor a cero').max(99_999_999, 'El valor es demasiado alto'),
   compareAtPrice: optionalMoney,
   images: z.array(z.string().max(255)).max(6, 'Hasta seis imágenes').default([]),
   stock: z.preprocess((v) => (v === '' || v === undefined ? null : v), z.coerce.number().int('Usá un número entero').min(0, 'No puede ser negativo').nullable()),
@@ -180,25 +183,25 @@ export const productUpdateSchema = z.object({
 
 export const contactSchema = z.object({
   name: required('tu nombre', 80),
-  email: z.string({ required_error: 'Completá el email' }).trim().toLowerCase().email('Ingresá un email válido'),
+  email: z.string({ error: 'Completá el email' }).trim().toLowerCase().email('Ingresá un email válido'),
   phone: optionalPhone,
-  reason: z.enum(CONTACT_REASONS, { errorMap: () => ({ message: 'Elegí un motivo' }) }),
+  reason: z.enum(CONTACT_REASONS, { error: 'Elegí un motivo' }),
   businessName: optionalText(80),
-  message: z.string({ required_error: 'Escribí tu mensaje' }).trim().min(10, 'Contanos un poco más, al menos 10 caracteres').max(2000, 'Máximo 2000 caracteres'),
-  consent: z.boolean({ required_error: 'Necesitamos tu aceptación para responderte' }).refine((v) => v, 'Necesitamos tu aceptación para responderte'),
+  message: z.string({ error: 'Escribí tu mensaje' }).trim().min(10, 'Contanos un poco más, al menos 10 caracteres').max(2000, 'Máximo 2000 caracteres'),
+  consent: z.boolean({ error: 'Necesitamos tu aceptación para responderte' }).refine((v) => v, 'Necesitamos tu aceptación para responderte'),
   /** Honeypot: hidden from people, bots fill it in. */
   company: z.string().max(200).optional(),
 });
 
-export const contactStatusSchema = z.object({ status: z.enum(CONTACT_STATUSES, { errorMap: () => ({ message: 'Estado inválido' }) }) });
+export const contactStatusSchema = z.object({ status: z.enum(CONTACT_STATUSES, { error: 'Estado inválido' }) });
 
 export const orderCreateSchema = z.object({
   clientRequestId: z.string().uuid().nullish(),
   businessId: required('el negocio'),
   items: z.array(z.object({ productId: z.string().min(1), quantity: z.number().int().min(1, 'Cantidad inválida').max(99, 'Máximo 99 por producto') }))
     .min(1, 'El pedido está vacío').max(60, 'Demasiados productos en un pedido'),
-  fulfillment: z.enum(DELIVERY_OPTIONS, { errorMap: () => ({ message: 'Elegí cómo lo recibís' }) }),
-  paymentMethod: z.enum(PAYMENT_METHODS, { errorMap: () => ({ message: 'Elegí cómo pagás' }) }),
+  fulfillment: z.enum(DELIVERY_OPTIONS, { error: 'Elegí cómo lo recibís' }),
+  paymentMethod: z.enum(PAYMENT_METHODS, { error: 'Elegí cómo pagás' }),
   customerName: required('tu nombre', 80),
   customerPhone: optionalPhone,
   deliveryAddress: optionalText(200),
@@ -206,7 +209,7 @@ export const orderCreateSchema = z.object({
 }).refine((o) => o.fulfillment !== 'delivery' || !!o.deliveryAddress, { message: 'Completá la dirección de entrega', path: ['deliveryAddress'] });
 
 export const orderStatusSchema = z.object({
-  status: z.enum(ORDER_STATUSES, { errorMap: () => ({ message: 'Estado inválido' }) }),
+  status: z.enum(ORDER_STATUSES, { error: 'Estado inválido' }),
   reason: optionalText(200),
 });
 

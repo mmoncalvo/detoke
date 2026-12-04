@@ -5,6 +5,7 @@ import { BrandMark } from '@/components/common/BrandMark';
 import { SocialLinks } from '@/components/common/SocialLinks';
 import { ThemeToggle } from '@/components/common/ThemeToggle';
 import { CartSheet } from '@/components/layout/CartSheet';
+import { EmailVerificationBanner } from '@/components/layout/EmailVerificationBanner';
 import { ImpersonationBanner } from '@/components/layout/ImpersonationBanner';
 import { SearchDialog } from '@/components/layout/SearchDialog';
 import { Button } from '@/components/ui/button';
@@ -15,7 +16,8 @@ import { isActive } from '@/lib/recentOrders';
 
 /** Navbar items change color softly on hover, with no button box; keyboard focus keeps a discreet ring. */
 const NAV_LINK = 'rounded-md px-1.5 py-2 min-[360px]:px-2 text-sm font-medium transition-colors duration-200 outline-none focus-visible:ring-2 focus-visible:ring-ring/40 sm:px-3';
-const NAV_ICON = 'text-muted-foreground transition-colors duration-200 hover:bg-transparent hover:text-foreground dark:hover:bg-transparent focus-visible:ring-2 focus-visible:ring-ring/40';
+/** after: widens the touch area of the small navbar icons to about 44px without changing the layout. */
+const NAV_ICON = 'relative after:absolute after:-inset-1 after:content-[""] text-muted-foreground transition-colors duration-200 hover:bg-transparent hover:text-foreground dark:hover:bg-transparent focus-visible:ring-2 focus-visible:ring-ring/40';
 const navLinkClass = (isActive: boolean) => `${NAV_LINK} ${isActive ? 'text-primary hover:text-primary/80' : 'text-muted-foreground hover:text-foreground'}`;
 import { Awning } from '@/components/common/Awning';
 import { PublicUserMenu } from '@/components/layout/PublicUserMenu';
@@ -67,7 +69,7 @@ export default function PublicLayout() {
             )}
             <Button variant="ghost" size="icon" className={`relative size-8 min-[360px]:size-9 sm:size-10 ${NAV_ICON}`} aria-label={`Ver pedido, ${count} productos`} onClick={() => setOpen(true)}>
               <ShoppingBag className="size-5" />
-              {count > 0 && <span className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-tomato px-1 text-[11px] font-bold text-white">{count}</span>}
+              {count > 0 && <span className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-tomato px-1 text-[11px] font-bold text-tomato-foreground">{count}</span>}
             </Button>
             {user ? (
               <PublicUserMenu />
@@ -77,6 +79,8 @@ export default function PublicLayout() {
           </div>
         </div>
       </header>
+      {/* Not sticky: a reminder, it scrolls away with the page. */}
+      <EmailVerificationBanner />
 
       <main id="main" className="flex-1"><Outlet /></main>
 

@@ -2,6 +2,7 @@ import { ArrowLeftRight, BadgeCheck, Ban, Bike, CalendarClock, ClipboardList, Im
 import { lazy, useEffect } from 'react';
 import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { ThemeToggle } from '@/components/common/ThemeToggle';
+import { EmailVerificationBanner } from '@/components/layout/EmailVerificationBanner';
 import { ImpersonationBanner } from '@/components/layout/ImpersonationBanner';
 import { NavUser } from '@/components/layout/NavUser';
 import { Button } from '@/components/ui/button';
@@ -137,6 +138,7 @@ export default function DashboardLayout() {
             </div>
           </header>
         </div>
+        <EmailVerificationBanner />
         <div className="mx-auto w-full max-w-panel flex-1 p-4 sm:p-6">
           {!isAdmin && business && !business.isActive && (
             <Alert variant="destructive" className="mb-5 border-destructive/40 bg-destructive/5">

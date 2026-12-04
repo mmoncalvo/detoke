@@ -10,16 +10,19 @@ import { initDb } from './server/db.js';
 import { createApp } from './server/app.js';
 import { htmlWithMeta } from './server/services/pageMeta.js';
 import { initRealtime } from './server/services/realtime.js';
+import { inlineScriptHashes } from './server/middleware/security.js';
+import { checkMail } from './server/services/mail.js';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 
 async function main() {
   await initDb();
-  const app = createApp();
+  void checkMail();
+  const dist = path.join(root, 'dist');
+  const html = config.isProduction ? await fs.readFile(path.join(dist, 'index.html'), 'utf8') : '';
+  const app = createApp({ scriptHashes: inlineScriptHashes(html) });
 
   if (config.isProduction) {
-    const dist = path.join(root, 'dist');
-    const html = await fs.readFile(path.join(dist, 'index.html'), 'utf8');
     // Order and business pages carry their link preview (WhatsApp does not run JavaScript).
     app.use(htmlWithMeta(async () => html));
     app.use(express.static(dist, { index: false }));

@@ -172,7 +172,7 @@ const DEMO_CUSTOMERS = [
 export async function seedCustomers(passwordHash: string) {
   for (const data of DEMO_CUSTOMERS) {
     const existing = await User.findOne({ where: { email: data.email } });
-    const user = existing ? await existing.update({ ...data, role: 'customer', passwordHash, disabledAt: null }) : await User.create({ ...data, role: 'customer', passwordHash });
+    const user = existing ? await existing.update({ ...data, role: 'customer', passwordHash, emailVerifiedAt: new Date(), disabledAt: null }) : await User.create({ ...data, role: 'customer', passwordHash, emailVerifiedAt: new Date() });
     await Order.update({ customerUserId: user.id }, { where: { customerName: data.name, customerUserId: null } });
   }
   return DEMO_CUSTOMERS.map((c) => `${c.email} (cliente)`);
@@ -189,12 +189,12 @@ export async function seed(set: SeedSet = 'demo') {
   const productCategoryIds = new Map(productCategories.map((c) => [c.slug, c.id]));
 
   const passwordHash = await bcrypt.hash(DEMO_PASSWORD, 10);
-  await User.create({ email: ADMIN_EMAIL, name: 'Administración Detoke', role: 'admin', passwordHash });
+  await User.create({ email: ADMIN_EMAIL, name: 'Administración Detoke', role: 'admin', passwordHash, emailVerifiedAt: new Date() });
 
   const businesses = readBusinesses(set);
   let productCount = 0;
   for (const { owner, category, products, ...data } of businesses) {
-    const user = await User.create({ ...owner, passwordHash });
+    const user = await User.create({ ...owner, passwordHash, emailVerifiedAt: new Date() });
     const business = await Business.create({ ...data, ownerId: user.id, businessCategoryId: businessCategoryIds.get(category) });
     await Product.bulkCreate(products.map(({ category: productCategory, ...product }) => ({
       ...product,
@@ -235,14 +235,14 @@ export async function refreshDemo(set: SeedSet = 'demo') {
   const passwordHash = await bcrypt.hash(DEMO_PASSWORD, 10);
 
   const admin = await User.findOne({ where: { email: ADMIN_EMAIL } });
-  if (admin) await admin.update({ role: 'admin', passwordHash });
-  else await User.create({ email: ADMIN_EMAIL, name: 'Administración Detoke', role: 'admin', passwordHash });
+  if (admin) await admin.update({ role: 'admin', passwordHash, emailVerifiedAt: new Date() });
+  else await User.create({ email: ADMIN_EMAIL, name: 'Administración Detoke', role: 'admin', passwordHash, emailVerifiedAt: new Date() });
 
   const businesses = readBusinesses(set);
   let productCount = 0;
   for (const { owner, category, products, ...data } of businesses) {
     const existingUser = await User.findOne({ where: { email: owner.email } });
-    const user = existingUser ? await existingUser.update({ ...owner, passwordHash }) : await User.create({ ...owner, passwordHash });
+    const user = existingUser ? await existingUser.update({ ...owner, passwordHash, emailVerifiedAt: new Date() }) : await User.create({ ...owner, passwordHash, emailVerifiedAt: new Date() });
     const fields = { ...data, ownerId: user.id, businessCategoryId: businessCategoryIds.get(category) };
     let business = await Business.findOne({ where: { ownerId: user.id } });
     if (business) {
