@@ -137,7 +137,7 @@ export default function DashboardLayout() {
             </div>
           </header>
         </div>
-        <div className={`mx-auto w-full flex-1 p-4 sm:p-6 ${isAdmin && !onAccount ? 'max-w-panel-wide' : 'max-w-panel'}`}>
+        <div className="mx-auto w-full max-w-panel flex-1 p-4 sm:p-6">
           {!isAdmin && business && !business.isActive && (
             <Alert variant="destructive" className="mb-5 border-destructive/40 bg-destructive/5">
               <Ban />
