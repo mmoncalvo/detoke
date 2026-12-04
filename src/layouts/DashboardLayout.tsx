@@ -1,4 +1,4 @@
-import { ArrowLeftRight, Ban, Bike, CalendarClock, ClipboardList, Images, LayoutDashboard, Package, Store, Users } from 'lucide-react';
+import { ArrowLeftRight, BadgeCheck, Ban, Bike, CalendarClock, ClipboardList, Images, LayoutDashboard, Package, Store, Users } from 'lucide-react';
 import { lazy, useEffect } from 'react';
 import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { ThemeToggle } from '@/components/common/ThemeToggle';
@@ -30,6 +30,7 @@ const SELLER_NAV: NavEntry[] = [
   { to: '/dashboard/hours', label: 'Horarios', icon: CalendarClock },
   { to: '/dashboard/gallery', label: 'Galería', icon: Images },
   { to: '/dashboard/delivery', label: 'Entrega y pagos', icon: Bike },
+  { to: '/dashboard/membership', label: 'Membresía', icon: BadgeCheck },
 ];
 
 const ADMIN_NAV: NavEntry[] = [{ to: '/dashboard', label: 'Cuentas', icon: Users, end: true }];

@@ -144,6 +144,9 @@ export interface MembershipPayment {
   createdAt: string;
 }
 
+/** What the owner sees of each payment. */
+export type OwnMembershipPayment = Pick<MembershipPayment, 'id' | 'plan' | 'amount' | 'method' | 'paidAt' | 'periodFrom' | 'periodUntil' | 'createdAt'>;
+
 export interface Page<T> {
   items: T[];
   total: number;

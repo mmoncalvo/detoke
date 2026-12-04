@@ -3,12 +3,12 @@ import { openStatus, fold } from '../../shared/business.js';
 import { businessUpdateSchema, newBusinessSchema } from '../../shared/schemas.js';
 import { asyncHandler, HttpError } from '../middleware/errorHandler.js';
 import { currentBusiness, currentUser, requireAuth } from '../middleware/requireAuth.js';
-import { Business, BusinessCategory, Product, ProductCategory } from '../models/index.js';
+import { Business, BusinessCategory, MembershipPayment, Product, ProductCategory } from '../models/index.js';
 import { ok } from '../services/response.js';
 import { uniqueSlug } from '../services/slug.js';
 import { saveImage, upload } from '../services/upload.js';
 import { ownerBusinessJson, publicBusinessAttributes, publicBusinessWhere } from '../services/membership.js';
-import { trialPaidUntil } from '../../shared/membership.js';
+import { membership, trialPaidUntil } from '../../shared/membership.js';
 
 export const businessRoutes = Router();
 
@@ -40,6 +40,17 @@ businessRoutes.get('/', asyncHandler(async (req, res) => {
 // Protected: the session user's business
 businessRoutes.get('/me', requireAuth, asyncHandler(async (req, res) => {
   ok(res, await withCategory(await currentBusiness(req)));
+}));
+
+// Protected: the membership of the session user's business and its payments, newest first (without the admin's notes)
+businessRoutes.get('/me/membership', requireAuth, asyncHandler(async (req, res) => {
+  const business = await currentBusiness(req);
+  const payments = await MembershipPayment.findAll({
+    where: { businessId: business.id },
+    attributes: ['id', 'plan', 'amount', 'method', 'paidAt', 'periodFrom', 'periodUntil', 'createdAt'],
+    order: [['createdAt', 'DESC'], ['periodUntil', 'DESC']],
+  });
+  ok(res, { membership: membership(business), payments });
 }));
 
 // Protected: create the business of an account that has none (accounts made with Google)

@@ -116,6 +116,18 @@ describe('membership: payments', () => {
     expect(await MembershipPayment.count({ where: { businessId: s.business.id } })).toBe(0);
   });
 
+  it('the owner sees their membership and payments, without the admin notes', async () => {
+    const s = await shop('Pizzería Dueña', null);
+    await pay(s, { note: 'Nota interna' });
+    const res = await request(app).get('/api/businesses/me/membership').set(auth(s.token));
+    expect(res.status).toBe(200);
+    expect(res.body.data.membership.status).toBe('active');
+    expect(res.body.data.payments).toHaveLength(1);
+    expect(res.body.data.payments[0]).toMatchObject({ plan: 'monthly', amount: 1250, method: 'cash', periodFrom: today() });
+    expect(res.body.data.payments[0]).not.toHaveProperty('note');
+    expect(res.body.data.payments[0]).not.toHaveProperty('registeredByName');
+  });
+
   it('validates the payment and is admin only', async () => {
     const s = await shop('Pizzería Valida', null);
     expect((await pay(s, { amount: 0 })).status).toBe(400);

@@ -33,6 +33,7 @@ const Hours = lazy(() => import('@/pages/dashboard/Hours'));
 const Gallery = lazy(() => import('@/pages/dashboard/Gallery'));
 const DeliveryPayments = lazy(() => import('@/pages/dashboard/DeliveryPayments'));
 const Account = lazy(() => import('@/pages/dashboard/Account'));
+const Membership = lazy(() => import('@/pages/dashboard/Membership'));
 
 function RequireAuth({ children }: { children: React.ReactNode }) {
   const { user, isLoading } = useAuth();
@@ -75,6 +76,7 @@ export default function App() {
           <Route path="hours" element={<Hours />} />
           <Route path="gallery" element={<Gallery />} />
           <Route path="delivery" element={<DeliveryPayments />} />
+          <Route path="membership" element={<Membership />} />
           <Route path="account" element={<Account />} />
         </Route>
       </Routes>

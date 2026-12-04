@@ -1,12 +1,12 @@
-import { Check, ChevronRight, Copy, EyeOff, Images, Package, Share2, Star } from 'lucide-react';
+import { CalendarClock, Check, ChevronRight, Copy, EyeOff, Images, Package, Share2, Star } from 'lucide-react';
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
+import { membershipMessage } from '@shared/membership';
 import { profileChecklist } from '@shared/profile';
 import { FINAL_STATUSES, type Order } from '@shared/orders';
 import type { Product } from '@shared/types';
 import { OpenBadge } from '@/components/business/OpenBadge';
-import { MembershipCard } from '@/components/membership/MembershipCard';
 import { ErrorState } from '@/components/common/States';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -48,8 +48,6 @@ export default function Overview() {
   const steps = profileChecklist(business, available);
   const done = steps.filter((s) => s.done).length;
   const publicUrl = `${window.location.origin}/negocio/${business.slug}`;
-  // When it needs attention, the membership goes first.
-  const membershipFirst = !!business.membership && (business.membership.status !== 'active' || business.membership.dueSoon);
 
   const copy = async () => {
     await navigator.clipboard.writeText(publicUrl);
@@ -64,7 +62,14 @@ export default function Overview() {
         <OpenBadge hours={business.hours} detailed />
       </div>
 
-      {membershipFirst && <MembershipCard membership={business.membership!} />}
+      {/* Overdue or suspended shows as an alert on every page (layout); here only the reminder before it ends. */}
+      {business.membership?.dueSoon && (
+        <div className="flex flex-col gap-3 rounded-lg border border-warning/30 bg-warning/10 px-4 py-3 text-sm text-warning-foreground sm:flex-row sm:items-center">
+          <CalendarClock className="hidden size-4 shrink-0 sm:block" />
+          <p className="flex-1">{membershipMessage(business.membership)} Renovala para que tu negocio siga apareciendo.</p>
+          <Button asChild size="sm" variant="outline" className="shrink-0 border-warning/40 bg-transparent hover:bg-warning/15"><Link to="/dashboard/membership">Ver membresía</Link></Button>
+        </div>
+      )}
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Stat icon={Package} label="Publicados" value={available} />
@@ -108,8 +113,6 @@ export default function Overview() {
           </div>
         </CardContent>
       </Card>
-
-      {business.membership && !membershipFirst && <MembershipCard membership={business.membership} />}
 
       <Card>
         <CardHeader className="border-b">
