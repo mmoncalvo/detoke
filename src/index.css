@@ -93,9 +93,10 @@
 }
 
 @theme inline {
-  /* Content widths, as max-w-page, max-w-panel and max-w-form. */
+  /* Content widths, as max-w-page, max-w-panel (max-w-panel-wide for the admin list) and max-w-form. */
   --container-page: 80rem;
   --container-panel: 72rem;
+  --container-panel-wide: 80rem;
   --container-form: 48rem;
   --font-sans: 'Figtree Variable', ui-sans-serif, system-ui, sans-serif;
   /* The logo's rounded letter, for titles and highlighted figures; body text stays in Figtree. */
