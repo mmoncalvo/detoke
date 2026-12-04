@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { formatMoney } from '../shared/money.js';
-import { Business, BusinessCategory, Order, Product, User } from '../server/models/index.js';
+import { Business, BusinessCategory, MembershipPayment, Order, Product, User } from '../server/models/index.js';
+import { membershipStatus } from '../shared/membership.js';
 import { refreshDemo, seed } from '../server/services/seed.js';
 
 describe('demo data', () => {
@@ -31,6 +32,12 @@ describe('demo data', () => {
     expect(muzza?.price).toBeGreaterThanOrEqual(400);
     expect(muzza?.price).toBeLessThanOrEqual(700);
     expect(await Business.count()).toBe(31);
+    // Every demo business has an active annual membership with its payment; the real one is left alone.
+    const sample = (await Business.findAll()).filter((b) => b.id !== business.id);
+    expect(sample).toHaveLength(30);
+    expect(sample.every((b) => b.membershipPlan === 'annual' && membershipStatus(b.membershipPaidUntil) === 'active')).toBe(true);
+    expect(await MembershipPayment.count()).toBe(30);
+    expect((await Business.findByPk(business.id))?.membershipPaidUntil).toBeNull();
   }, 60_000);
 
   it('formats Uruguayan pesos without decimals for whole amounts', () => {

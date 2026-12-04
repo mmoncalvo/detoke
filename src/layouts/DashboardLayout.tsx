@@ -10,6 +10,7 @@ import { useAuth } from '@/context/AuthContext';
 import { usePendingOrders } from '@/context/OrderAlertsContext';
 import { LogoMark, Wordmark } from '@/components/brand/LogoMarks';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { MembershipAlert } from '@/components/membership/MembershipAlert';
 
 const AdminAccounts = lazy(() => import('@/pages/dashboard/AdminAccounts'));
 
@@ -147,6 +148,7 @@ export default function DashboardLayout() {
               </AlertDescription>
             </Alert>
           )}
+          {!isAdmin && business?.isActive && business.membership && <MembershipAlert membership={business.membership} />}
           {isAdmin && !onAccount ? <AdminAccounts /> : <Outlet />}
         </div>
       </SidebarInset>

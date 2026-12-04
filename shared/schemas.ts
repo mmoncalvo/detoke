@@ -1,6 +1,7 @@
 // Validation shared by the API and the forms. Messages are shown to users.
 import { z } from 'zod';
 import { CONTACT_REASONS, CONTACT_STATUSES } from './contact.js';
+import { isDate, MEMBERSHIP_PAYMENT_METHODS, MEMBERSHIP_PLANS } from './membership.js';
 import { ORDER_STATUSES } from './orders.js';
 import { DAYS, DELIVERY_OPTIONS, normalizeWhatsapp, PAYMENT_METHODS, type BusinessHours } from './business.js';
 
@@ -109,6 +110,16 @@ export const businessStatusSchema = z.object({
 export const businessVerifiedSchema = z.object({
   verified: z.boolean({ required_error: 'Indicá si el negocio está verificado' }),
 });
+
+/** An admin registering a membership payment received in cash or by transfer. */
+export const membershipPaymentSchema = z.object({
+  plan: z.enum(MEMBERSHIP_PLANS, { errorMap: () => ({ message: 'Elegí el plan' }) }),
+  method: z.enum(MEMBERSHIP_PAYMENT_METHODS, { errorMap: () => ({ message: 'Elegí cómo pagó' }) }),
+  amount: z.coerce.number({ invalid_type_error: 'Ingresá el monto' }).positive('El monto tiene que ser mayor a cero').max(9_999_999, 'El valor es demasiado alto'),
+  paidAt: z.string({ required_error: 'Indicá la fecha del pago' }).refine(isDate, 'Ingresá una fecha válida'),
+  note: optionalText(300),
+});
+export type MembershipPaymentInput = z.input<typeof membershipPaymentSchema>;
 
 export const loginSchema = z.object({
   email: z.string({ required_error: 'Completá el email' }).trim().toLowerCase().email('Ingresá un email válido'),

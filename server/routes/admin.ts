@@ -5,12 +5,13 @@ import { Op } from 'sequelize';
 import { fold } from '../../shared/business.js';
 import { profileChecklist } from '../../shared/profile.js';
 import type { AdminAccount, Business as BusinessDTO } from '../../shared/types.js';
-import { businessStatusSchema, businessVerifiedSchema } from '../../shared/schemas.js';
+import { membership, paymentPeriod, today, type MembershipStatus } from '../../shared/membership.js';
+import { businessStatusSchema, businessVerifiedSchema, membershipPaymentSchema } from '../../shared/schemas.js';
 import { config } from '../config.js';
 import { sequelize } from '../db.js';
 import { asyncHandler, HttpError } from '../middleware/errorHandler.js';
 import { currentUser, requireAdmin, requireAuth, signToken } from '../middleware/requireAuth.js';
-import { AdminAction, AuditLog, Business, BusinessCategory, ImpersonationLog, Order, Product, User } from '../models/index.js';
+import { AdminAction, AuditLog, Business, BusinessCategory, ImpersonationLog, MembershipPayment, Order, Product, User } from '../models/index.js';
 import { removeUserPush } from '../services/push.js';
 import { emitBusinessStatus } from '../services/realtime.js';
 import { ok } from '../services/response.js';
@@ -18,12 +19,14 @@ import { businessOf, userData } from './auth.js';
 
 export const adminRoutes = Router();
 
-// Admin: accounts with their business. Filters: search, category (slug), status (active, inactive, incomplete)
+// Admin: accounts with their business. Filters: search, category (slug), status (active, inactive, incomplete),
+// membership (active, dueSoon, overdue, suspended)
 adminRoutes.get('/users', requireAuth, requireAdmin, asyncHandler(async (req, res) => {
   const page = Math.max(1, Number(req.query.page) || 1);
   const limit = Math.min(100, Math.max(1, Number(req.query.limit) || 20));
   const term = typeof req.query.search === 'string' ? fold(req.query.search.trim()) : '';
-  const { category, status, type } = req.query;
+  const { category, status, type, membership: membershipFilter } = req.query;
+  const on = today();
 
   const [users, products] = await Promise.all([
     User.findAll({
@@ -44,7 +47,7 @@ adminRoutes.get('/users', requireAuth, requireAdmin, asyncHandler(async (req, re
     return {
       user: { ...userData(user), createdAt: user.createdAt.toISOString(), disabledAt: user.disabledAt?.toISOString() ?? null, disabledReason: user.disabledReason },
       business: business
-        ? { id: business.id, name: business.name, slug: business.slug, logo: business.logo, isActive: business.isActive, isVerified: business.isVerified, disabledAt: business.disabledAt?.toISOString() ?? null, disabledReason: business.disabledReason, category: business.category ?? null }
+        ? { id: business.id, name: business.name, slug: business.slug, logo: business.logo, isActive: business.isActive, isVerified: business.isVerified, disabledAt: business.disabledAt?.toISOString() ?? null, disabledReason: business.disabledReason, category: business.category ?? null, membership: membership(business, on) }
         : null,
       productCount,
       profile: { done, total: steps.length, complete: steps.length > 0 && done === steps.length },
@@ -55,7 +58,8 @@ adminRoutes.get('/users', requireAuth, requireAdmin, asyncHandler(async (req, re
     (!term || [a.user.name, a.user.email, a.business?.name].some((text) => text && fold(text).includes(term))) &&
     (!category || a.business?.category?.slug === category) &&
     (!type || (type === 'seller' && !!a.business) || (type === 'customer' && !a.business)) &&
-    (!status || (status === 'active' && a.business?.isActive && !a.user.disabledAt) || (status === 'inactive' && ((a.business && !a.business.isActive) || !!a.user.disabledAt)) || (status === 'incomplete' && !!a.business && !a.profile.complete)));
+    (!status || (status === 'active' && a.business?.isActive && !a.user.disabledAt) || (status === 'inactive' && ((a.business && !a.business.isActive) || !!a.user.disabledAt)) || (status === 'incomplete' && !!a.business && !a.profile.complete)) &&
+    (!membershipFilter || (!!a.business && (membershipFilter === 'dueSoon' ? a.business.membership.dueSoon : a.business.membership.status === membershipFilter as MembershipStatus))));
 
   ok(res, { items: filtered.slice((page - 1) * limit, page * limit), total: filtered.length, page, pages: Math.max(1, Math.ceil(filtered.length / limit)) });
 }));
@@ -115,6 +119,68 @@ adminRoutes.patch('/businesses/:id/verified', requireAuth, requireAdmin, asyncHa
   ok(res, { id: business.id, isVerified: business.isVerified });
 }));
 
+const paymentsOf = (businessId: string) => MembershipPayment.findAll({ where: { businessId }, order: [['createdAt', 'DESC'], ['periodUntil', 'DESC']] });
+
+// Admin: a business's membership and its payments, newest first
+adminRoutes.get('/businesses/:id/membership', requireAuth, requireAdmin, asyncHandler(async (req, res) => {
+  const business = await managedBusiness(req);
+  ok(res, { membership: membership(business), payments: await paymentsOf(business.id) });
+}));
+
+// Admin: register a membership payment received in cash or by transfer. It extends the paid-until date
+// from where it was while active or overdue, or from today once suspended (shared/membership.ts paymentPeriod).
+adminRoutes.post('/businesses/:id/membership/payments', requireAuth, requireAdmin, asyncHandler(async (req, res) => {
+  const data = membershipPaymentSchema.parse(req.body);
+  const admin = currentUser(req);
+  const on = today();
+  if (data.paidAt > on) throw new HttpError(400, 'La fecha del pago no puede ser posterior a hoy');
+  const { id } = await managedBusiness(req);
+
+  const payment = await sequelize.transaction(async (transaction) => {
+    // Read again inside the transaction so two payments in a row each extend the latest date.
+    const business = (await Business.findByPk(id, { transaction, lock: transaction.LOCK.UPDATE }))!;
+    const period = paymentPeriod(business.membershipPaidUntil, data.plan, on);
+    const created = await MembershipPayment.create({
+      ...data,
+      businessId: business.id,
+      periodFrom: period.from,
+      periodUntil: period.until,
+      previousPlan: business.membershipPlan,
+      previousPaidUntil: business.membershipPaidUntil,
+      registeredById: admin.id,
+      registeredByName: admin.name,
+    }, { transaction });
+    await business.update({ membershipPlan: data.plan, membershipPaidUntil: period.until }, { transaction });
+    return created;
+  });
+
+  const business = (await Business.findByPk(id))!;
+  await AdminAction.create({ adminId: admin.id, action: 'membership.payment', targetUserId: business.ownerId, targetBusinessId: business.id, details: { name: business.name, plan: data.plan, amount: data.amount, method: data.method, until: payment.periodUntil } });
+  emitBusinessStatus(business);
+  console.log(`[admin] ${admin.email} registered a ${data.plan} payment for ${business.slug}, paid until ${payment.periodUntil}`);
+  ok(res, { payment, membership: membership(business), payments: await paymentsOf(business.id) }, 201);
+}));
+
+// Admin: delete the latest payment (a mistake). The business goes back to the plan and date it had before.
+adminRoutes.delete('/businesses/:id/membership/payments/:paymentId', requireAuth, requireAdmin, asyncHandler(async (req, res) => {
+  const admin = currentUser(req);
+  const { id } = await managedBusiness(req);
+  const payment = await sequelize.transaction(async (transaction) => {
+    const business = (await Business.findByPk(id, { transaction, lock: transaction.LOCK.UPDATE }))!;
+    const latest = await MembershipPayment.findOne({ where: { businessId: id }, order: [['createdAt', 'DESC'], ['periodUntil', 'DESC']], transaction });
+    if (!latest || latest.id !== req.params.paymentId) throw new HttpError(409, 'Solo se puede eliminar el último pago registrado');
+    await business.update({ membershipPlan: latest.previousPlan, membershipPaidUntil: latest.previousPaidUntil }, { transaction });
+    await latest.destroy({ transaction });
+    return latest;
+  });
+
+  const business = (await Business.findByPk(id))!;
+  await AdminAction.create({ adminId: admin.id, action: 'membership.payment.delete', targetUserId: business.ownerId, targetBusinessId: business.id, details: { name: business.name, plan: payment.plan, amount: payment.amount, paidAt: payment.paidAt, until: payment.periodUntil } });
+  emitBusinessStatus(business);
+  console.log(`[admin] ${admin.email} deleted a membership payment of ${business.slug}`);
+  ok(res, { membership: membership(business), payments: await paymentsOf(business.id) });
+}));
+
 /** Uploaded files are deleted with the account; seed photos are shared and stay. */
 async function removeUploads(paths: (string | null | undefined)[]) {
   await Promise.all(paths.filter((p): p is string => !!p && p.startsWith('/data/uploads/')).map((p) =>
@@ -133,6 +199,7 @@ adminRoutes.delete('/businesses/:id', requireAuth, requireAdmin, asyncHandler(as
     // What the owner bought elsewhere stays with those businesses.
     await Order.update({ customerUserId: null }, { where: { customerUserId: ownerId }, transaction });
     await Product.destroy({ where: { businessId: business.id }, transaction });
+    await MembershipPayment.destroy({ where: { businessId: business.id }, transaction });
     await business.destroy({ transaction });
     // The impersonation history of this account goes with it; the deletion itself is recorded below.
     const sessions = await ImpersonationLog.findAll({ where: { targetUserId: ownerId }, attributes: ['id'], transaction });

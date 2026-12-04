@@ -10,6 +10,7 @@ import { statusLabel } from '../../shared/orders.js';
 import { config } from '../config.js';
 import { asyncHandler } from '../middleware/errorHandler.js';
 import { Business, BusinessCategory, Order } from '../models/index.js';
+import { publicBusinessWhere } from './membership.js';
 
 export interface PageMeta {
   title: string;
@@ -44,7 +45,7 @@ async function orderMeta(code: string): Promise<PageMeta | null> {
 }
 
 async function businessMeta(slug: string): Promise<PageMeta | null> {
-  const business = await Business.findOne({ where: { slug, isActive: true }, include: [BusinessCategory] });
+  const business = await Business.findOne({ where: { slug, ...publicBusinessWhere() }, include: [BusinessCategory] });
   if (!business) return null;
   const place = [business.category?.name, business.neighborhood ?? business.city].filter(Boolean).join(' en ');
   return {

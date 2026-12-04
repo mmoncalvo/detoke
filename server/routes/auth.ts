@@ -10,13 +10,15 @@ import { rateLimit } from '../middleware/rateLimit.js';
 import { ok } from '../services/response.js';
 import { saveImage, upload } from '../services/upload.js';
 import { uniqueSlug } from '../services/slug.js';
+import { ownerBusinessJson } from '../services/membership.js';
+import { trialPaidUntil } from '../../shared/membership.js';
 
 export const authRoutes = Router();
 
 export const DISABLED_ACCOUNT = 'Tu cuenta fue deshabilitada por el equipo de Detoke. Escribinos desde Contacto si querés revisarlo.';
 
 export const userData = (user: User) => ({ id: user.id, email: user.email, name: user.name, phone: user.phone, address: user.address ?? null, role: user.role, avatarUrl: user.avatarUrl ?? null, theme: user.theme ?? null, notifications: user.notifications ?? null });
-export const businessOf = (user: User) => Business.findOne({ where: { ownerId: user.id }, include: [BusinessCategory] });
+export const businessOf = async (user: User) => ownerBusinessJson(await Business.findOne({ where: { ownerId: user.id }, include: [BusinessCategory] }));
 
 authRoutes.post('/register', asyncHandler(async (req, res) => {
   const { business: businessData, password, ...account } = registerSchema.parse(req.body);
@@ -28,7 +30,7 @@ authRoutes.post('/register', asyncHandler(async (req, res) => {
   const user = await sequelize.transaction(async (transaction) => {
     const created = await User.create({ ...account, passwordHash }, { transaction });
     const slug = await uniqueSlug(Business, businessData.name, transaction);
-    await Business.create({ ...businessData, slug, ownerId: created.id }, { transaction });
+    await Business.create({ ...businessData, slug, ownerId: created.id, membershipPaidUntil: trialPaidUntil() }, { transaction });
     return created;
   });
 

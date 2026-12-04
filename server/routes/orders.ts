@@ -12,6 +12,7 @@ import { pushOrderCreated, pushOrderUpdated } from '../services/push.js';
 import { emitOrderCreated, emitOrderUpdated } from '../services/realtime.js';
 import { ok } from '../services/response.js';
 import { formatMoney } from '../services/money.js';
+import { isMembershipVisible } from '../../shared/membership.js';
 
 export const orderRoutes = Router();
 
@@ -26,7 +27,7 @@ orderRoutes.post('/', limit, asyncHandler(async (req, res) => {
 
   const business = await Business.findByPk(data.businessId);
   if (!business) throw new HttpError(404, 'No encontramos ese negocio');
-  if (!business.isActive) throw new HttpError(409, 'Este negocio no está disponible por ahora y no recibe pedidos');
+  if (!business.isActive || !isMembershipVisible(business.membershipPaidUntil)) throw new HttpError(409, 'Este negocio no está disponible por ahora y no recibe pedidos');
   if (buyer && business.ownerId === buyer.id) throw new HttpError(400, 'No podés hacerle un pedido a tu propio negocio');
   if (!business.deliveryOptions.includes(data.fulfillment)) throw new HttpError(400, data.fulfillment === 'delivery' ? 'Este negocio no hace delivery' : 'Este negocio no tiene retiro en el local');
   if (!business.paymentMethods.includes(data.paymentMethod)) throw new HttpError(400, 'Este negocio no acepta ese medio de pago');

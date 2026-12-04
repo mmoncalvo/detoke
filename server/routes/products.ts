@@ -7,6 +7,7 @@ import { Business, Product, ProductCategory } from '../models/index.js';
 import { ok } from '../services/response.js';
 import { uniqueSlug } from '../services/slug.js';
 import { saveImage, upload } from '../services/upload.js';
+import { publicBusinessWhere } from '../services/membership.js';
 
 export const productRoutes = Router();
 
@@ -35,7 +36,7 @@ productRoutes.get('/', asyncHandler(async (req, res) => {
       ...(featured === 'true' && { featured: true }),
     },
     include: [
-      { model: Business, attributes: BUSINESS_SUMMARY, where: { isActive: true } },
+      { model: Business, attributes: BUSINESS_SUMMARY, where: publicBusinessWhere() },
       { model: ProductCategory, ...(typeof category === 'string' && category ? { where: { slug: category } } : {}) },
     ],
     order: [['featured', 'DESC'], ['name', 'ASC']],

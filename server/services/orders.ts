@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import { isMembershipVisible } from '../../shared/membership.js';
 import type { Order as OrderDTO } from '../../shared/orders.js';
 import { Business, Order } from '../models/index.js';
 
@@ -23,8 +24,16 @@ export function oneAtATime<T>(task: () => Promise<T>): Promise<T> {
   return run;
 }
 
-export const ORDER_BUSINESS_ATTRIBUTES = ['id', 'name', 'slug', 'logo', 'whatsapp', 'address', 'isActive'];
+export const ORDER_BUSINESS_ATTRIBUTES = ['id', 'name', 'slug', 'logo', 'whatsapp', 'address', 'isActive', 'membershipPaidUntil'];
 
-export const orderJson = (order: Order) => order.toJSON() as OrderDTO;
+/** The order with its business; isActive there means "visible on the site" (enabled and membership not suspended), and the membership date stays private. */
+export function orderJson(order: Order): OrderDTO {
+  const json = order.toJSON() as OrderDTO & { business?: { isActive: boolean; membershipPaidUntil?: string | null } };
+  if (json.business && 'membershipPaidUntil' in json.business) {
+    const { membershipPaidUntil, ...business } = json.business;
+    json.business = { ...business, isActive: business.isActive && isMembershipVisible(membershipPaidUntil) };
+  }
+  return json;
+}
 
 export const withBusiness = (id: string) => Order.findByPk(id, { include: [{ model: Business, attributes: ORDER_BUSINESS_ATTRIBUTES }] });

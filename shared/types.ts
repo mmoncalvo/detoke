@@ -1,5 +1,6 @@
 // Types shared by the server and the web app.
 import type { BusinessHours, DeliveryOption, PaymentMethod } from './business.js';
+import type { Membership, MembershipPaymentMethod, MembershipPlan } from './membership.js';
 
 /** { success: true, data } or { success: false, error }; the error is shown to users, in Spanish. */
 export type ApiResponse<T> = { success: true; data: T } | { success: false; error: string; details?: unknown };
@@ -56,6 +57,8 @@ export interface Business {
   /** Set when an admin disabled the business (then isActive is false). */
   disabledAt?: string | null;
   disabledReason?: string | null;
+  /** Only for the owner and admins; public responses leave it out. */
+  membership?: Membership;
   productCount?: number;
   products?: Product[];
 }
@@ -119,9 +122,26 @@ export interface Session {
 /** A row of the admin accounts list. */
 export interface AdminAccount {
   user: User & { createdAt: string; disabledAt: string | null; disabledReason: string | null };
-  business: (Pick<Business, 'id' | 'name' | 'slug' | 'logo' | 'isActive' | 'isVerified' | 'disabledAt' | 'disabledReason'> & { category: BusinessCategory | null }) | null;
+  business: (Pick<Business, 'id' | 'name' | 'slug' | 'logo' | 'isActive' | 'isVerified' | 'disabledAt' | 'disabledReason'> & { category: BusinessCategory | null; membership: Membership }) | null;
   productCount: number;
   profile: { done: number; total: number; complete: boolean };
+}
+
+export interface MembershipPayment {
+  id: string;
+  businessId: string;
+  plan: MembershipPlan;
+  amount: number;
+  method: MembershipPaymentMethod;
+  paidAt: string;
+  periodFrom: string;
+  periodUntil: string;
+  previousPlan: MembershipPlan | null;
+  previousPaidUntil: string | null;
+  note: string | null;
+  registeredById: string;
+  registeredByName: string;
+  createdAt: string;
 }
 
 export interface Page<T> {

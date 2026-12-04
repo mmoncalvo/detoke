@@ -1,8 +1,10 @@
 import crypto from 'node:crypto';
 import { BelongsTo, Column, DataType, ForeignKey, HasMany, Model, PrimaryKey, Table } from 'sequelize-typescript';
 import { emptyHours, type BusinessHours, type DeliveryOption, type PaymentMethod } from '../../shared/business.js';
+import type { MembershipPlan } from '../../shared/membership.js';
 import { BusinessCategory } from './BusinessCategory.js';
 import { decimalColumn } from './decimal.js';
+import { MembershipPayment } from './MembershipPayment.js';
 import { Product } from './Product.js';
 import { User } from './User.js';
 
@@ -49,7 +51,12 @@ export class Business extends Model {
   @Column(DataType.DATE) disabledAt!: Date | null;
   @Column(DataType.STRING) disabledReason!: string | null;
 
+  /** Membership (shared/membership.ts): the plan of the last payment and the last day it covers. The status is derived on read. */
+  @Column(DataType.STRING) membershipPlan!: MembershipPlan | null;
+  @Column(DataType.DATEONLY) membershipPaidUntil!: string | null;
+
   @BelongsTo(() => User, 'ownerId') owner?: User;
   @BelongsTo(() => BusinessCategory, 'businessCategoryId') category?: BusinessCategory;
   @HasMany(() => Product, { foreignKey: 'businessId', onDelete: 'CASCADE' }) products?: Product[];
+  @HasMany(() => MembershipPayment, { foreignKey: 'businessId', onDelete: 'CASCADE' }) membershipPayments?: MembershipPayment[];
 }

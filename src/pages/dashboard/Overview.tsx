@@ -6,6 +6,7 @@ import { profileChecklist } from '@shared/profile';
 import { FINAL_STATUSES, type Order } from '@shared/orders';
 import type { Product } from '@shared/types';
 import { OpenBadge } from '@/components/business/OpenBadge';
+import { MembershipCard } from '@/components/membership/MembershipCard';
 import { ErrorState } from '@/components/common/States';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -47,6 +48,8 @@ export default function Overview() {
   const steps = profileChecklist(business, available);
   const done = steps.filter((s) => s.done).length;
   const publicUrl = `${window.location.origin}/negocio/${business.slug}`;
+  // When it needs attention, the membership goes first.
+  const membershipFirst = !!business.membership && (business.membership.status !== 'active' || business.membership.dueSoon);
 
   const copy = async () => {
     await navigator.clipboard.writeText(publicUrl);
@@ -60,6 +63,8 @@ export default function Overview() {
         <h2 className="text-2xl font-bold">Hola, {business.name}</h2>
         <OpenBadge hours={business.hours} detailed />
       </div>
+
+      {membershipFirst && <MembershipCard membership={business.membership!} />}
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Stat icon={Package} label="Publicados" value={available} />
@@ -103,6 +108,8 @@ export default function Overview() {
           </div>
         </CardContent>
       </Card>
+
+      {business.membership && !membershipFirst && <MembershipCard membership={business.membership} />}
 
       <Card>
         <CardHeader className="border-b">

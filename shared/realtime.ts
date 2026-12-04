@@ -1,4 +1,5 @@
 // Socket.IO events, shared by the server and the web app.
+import type { Membership } from './membership.js';
 import type { Order } from './orders.js';
 
 export type JoinResult = { ok: true } | { ok: false; error: string };
@@ -8,8 +9,8 @@ export interface ServerToClientEvents {
   'order:created': (order: Order) => void;
   /** To business:{id} and order:{code} when the status changes. */
   'order:updated': (order: Order) => void;
-  /** To business:{id} when an admin disables or enables the business. */
-  'business:status': (status: { businessId: string; isActive: boolean; disabledAt: string | null; disabledReason: string | null }) => void;
+  /** To business:{id} when an admin disables or enables the business, or registers or deletes a membership payment. */
+  'business:status': (status: { businessId: string; isActive: boolean; disabledAt: string | null; disabledReason: string | null; membership: Membership }) => void;
 }
 
 export interface ClientToServerEvents {

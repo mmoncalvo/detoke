@@ -7,19 +7,21 @@ import { Business, BusinessCategory, Product, ProductCategory } from '../models/
 import { ok } from '../services/response.js';
 import { uniqueSlug } from '../services/slug.js';
 import { saveImage, upload } from '../services/upload.js';
+import { ownerBusinessJson, publicBusinessAttributes, publicBusinessWhere } from '../services/membership.js';
+import { trialPaidUntil } from '../../shared/membership.js';
 
 export const businessRoutes = Router();
 
 const MAX_GALLERY_IMAGES = 12;
 
-const withCategory = (business: Business) => Business.findByPk(business.id, { include: [BusinessCategory] });
+const withCategory = async (business: Business) => ownerBusinessJson(await Business.findByPk(business.id, { include: [BusinessCategory] }));
 
 // Public: list active businesses. Filters: category (slug), search, open, delivery
 businessRoutes.get('/', asyncHandler(async (req, res) => {
   const { category, search, open, delivery } = req.query;
 
   const [businesses, products] = await Promise.all([
-    Business.findAll({ where: { isActive: true }, include: [BusinessCategory], order: [['name', 'ASC']] }),
+    Business.findAll({ where: publicBusinessWhere(), attributes: publicBusinessAttributes, include: [BusinessCategory], order: [['name', 'ASC']] }),
     Product.findAll({ where: { isAvailable: true }, attributes: ['businessId'] }),
   ]);
   const counts = new Map<string, number>();
@@ -49,7 +51,7 @@ businessRoutes.post('/me', requireAuth, asyncHandler(async (req, res) => {
   const data = newBusinessSchema.parse(req.body);
   if (!(await BusinessCategory.findByPk(data.businessCategoryId))) throw new HttpError(400, 'Elegí un rubro de la lista');
 
-  const business = await Business.create({ ...data, ownerId: user.id, slug: await uniqueSlug(Business, data.name) });
+  const business = await Business.create({ ...data, ownerId: user.id, slug: await uniqueSlug(Business, data.name), membershipPaidUntil: trialPaidUntil() });
   // A customer who adds a business becomes a seller (and keeps their orders).
   if (user.role === 'customer') await user.update({ role: 'seller' });
   ok(res, await withCategory(business), 201);
@@ -107,7 +109,8 @@ businessRoutes.delete('/me/gallery', requireAuth, asyncHandler(async (req, res) 
 // Public: a business with its available products
 businessRoutes.get('/:slug', asyncHandler(async (req, res) => {
   const business = await Business.findOne({
-    where: { slug: req.params.slug, isActive: true },
+    where: { slug: req.params.slug, ...publicBusinessWhere() },
+    attributes: publicBusinessAttributes,
     include: [
       BusinessCategory,
       { model: Product, where: { isAvailable: true }, required: false, include: [ProductCategory] },
@@ -115,9 +118,9 @@ businessRoutes.get('/:slug', asyncHandler(async (req, res) => {
     order: [[{ model: Product, as: 'products' }, 'featured', 'DESC'], [{ model: Product, as: 'products' }, 'name', 'ASC']],
   });
   if (!business) {
-    // A disabled business is not shown, but it is told apart from a wrong link.
-    const disabled = await Business.count({ where: { slug: req.params.slug, isActive: false } });
-    throw new HttpError(404, disabled ? 'Este negocio no está disponible por ahora' : 'No encontramos ese negocio');
+    // A disabled or suspended business is not shown, but it is told apart from a wrong link.
+    const hidden = await Business.count({ where: { slug: req.params.slug } });
+    throw new HttpError(404, hidden ? 'Este negocio no está disponible por ahora' : 'No encontramos ese negocio');
   }
 
   ok(res, business);

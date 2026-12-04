@@ -1,7 +1,8 @@
-import { Ban, ChevronLeft, ChevronRight, CircleCheck, ExternalLink, Loader2, LogIn, MoreVertical, Search, Trash2, Users, UserX } from 'lucide-react';
+import { Ban, ChevronLeft, ChevronRight, CircleCheck, CreditCard, ExternalLink, Loader2, LogIn, MoreVertical, Search, Trash2, Users, UserX } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
+import { formatDate } from '@shared/membership';
 import type { AdminAccount, BusinessCategory, Page } from '@shared/types';
 import { api } from '@/api';
 import { SafeImage } from '@/components/common/SafeImage';
@@ -24,6 +25,8 @@ import { useFetch } from '@/hooks/useFetch';
 import { useTitle } from '@/hooks/useTitle';
 import { useUrlState } from '@/hooks/useUrlState';
 import { UserAvatar } from '@/components/common/UserAvatar';
+import { MembershipBadge } from '@/components/membership/MembershipBadge';
+import { MembershipDialog } from '@/components/membership/MembershipDialog';
 
 const ALL = 'all';
 const PAGE_SIZE = 20;
@@ -88,6 +91,7 @@ export default function AdminAccounts() {
   const [category, setCategory] = useUrlState('category', ALL);
   const [status, setStatus] = useUrlState('status', ALL);
   const [type, setType] = useUrlState('type', ALL);
+  const [membershipFilter, setMembershipFilter] = useUrlState('membership', ALL);
   const [pageParam, setPageParam] = useUrlState('page', '1');
   const page = Math.max(1, Number(pageParam) || 1);
   const setPage = (next: number | ((current: number) => number)) => setPageParam(String(typeof next === 'function' ? next(page) : next));
@@ -96,7 +100,7 @@ export default function AdminAccounts() {
   const term = useDebounced(search);
 
   // A new filter starts from the first page (not on the first render, which may come with ?page=).
-  const filters = `${term}|${category}|${status}|${type}`;
+  const filters = `${term}|${category}|${status}|${type}|${membershipFilter}`;
   const previousFilters = useRef(filters);
   useEffect(() => {
     if (previousFilters.current !== filters) setPage(1);
@@ -109,10 +113,12 @@ export default function AdminAccounts() {
     if (category !== ALL) q.set('category', category);
     if (status !== ALL) q.set('status', status);
     if (type !== ALL) q.set('type', type);
+    if (membershipFilter !== ALL) q.set('membership', membershipFilter);
     return q.toString();
-  }, [term, category, status, type, page]);
+  }, [term, category, status, type, membershipFilter, page]);
   const { data, error, loading, reload } = useFetch<Page<AdminAccount>>(`/admin/users?${query}`);
 
+  const [membershipOf, setMembershipOf] = useState<{ id: string; name: string } | null>(null);
   const [toDisable, setToDisable] = useState<AdminAccount | null>(null);
   const [toDelete, setToDelete] = useState<AdminAccount | null>(null);
   const [reason, setReason] = useState('');
@@ -227,8 +233,8 @@ export default function AdminAccounts() {
         <QuickSwitch onPick={setPicked} />
       </div>
 
-      <div className="flex flex-col gap-2 sm:flex-row">
-        <div className="relative flex-1">
+      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+        <div className="relative flex-1 sm:min-w-64">
           <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input noAutofill value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Filtrar por negocio, nombre o email" className="bg-card pl-9" aria-label="Filtrar cuentas" />
         </div>
@@ -256,6 +262,16 @@ export default function AdminAccounts() {
             <SelectItem value="incomplete">Perfil incompleto</SelectItem>
           </SelectContent>
         </Select>
+        <Select value={membershipFilter} onValueChange={setMembershipFilter}>
+          <SelectTrigger className="w-full bg-card sm:w-48" aria-label="Filtrar por membresía"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value={ALL}>Todas las membresías</SelectItem>
+            <SelectItem value="active">Activas</SelectItem>
+            <SelectItem value="dueSoon">Por vencer</SelectItem>
+            <SelectItem value="overdue">Vencidas</SelectItem>
+            <SelectItem value="suspended">Suspendidas</SelectItem>
+          </SelectContent>
+        </Select>
       </div>
 
       {error ? <ErrorState message={error} onRetry={reload} /> : loading && !data ? <Skeleton className="h-96 w-full rounded-xl" /> : data && data.items.length === 0 ? (
@@ -270,7 +286,8 @@ export default function AdminAccounts() {
                   <TableHead className="hidden md:table-cell">Responsable</TableHead>
                   <TableHead className="hidden lg:table-cell">Rubro</TableHead>
                   <TableHead className="hidden text-right sm:table-cell">Productos</TableHead>
-                  <TableHead className="hidden sm:table-cell">Perfil</TableHead>
+                  <TableHead className="hidden lg:table-cell">Perfil</TableHead>
+                  <TableHead className="hidden sm:table-cell">Membresía</TableHead>
                   <TableHead>Verificado</TableHead>
                   <TableHead><span className="sr-only">Acciones</span></TableHead>
                 </TableRow>
@@ -295,8 +312,23 @@ export default function AdminAccounts() {
                     <TableCell className="hidden md:table-cell">{account.user.name}</TableCell>
                     <TableCell className="hidden text-muted-foreground lg:table-cell">{account.business?.category?.name ?? '—'}</TableCell>
                     <TableCell className="hidden text-right tabular-nums sm:table-cell">{account.productCount}</TableCell>
-                    <TableCell className="hidden sm:table-cell">
+                    <TableCell className="hidden lg:table-cell">
                       {account.profile.complete ? <Badge variant="success">Completo</Badge> : <Badge variant="warning">{account.profile.done} de {account.profile.total}</Badge>}
+                    </TableCell>
+                    <TableCell className="hidden sm:table-cell">
+                      {account.business ? (
+                        <button
+                          type="button"
+                          onClick={() => setMembershipOf(account.business)}
+                          className="-mx-1.5 flex cursor-pointer flex-col items-start gap-0.5 rounded-md px-1.5 py-1 text-left transition-colors hover:bg-secondary/70"
+                          aria-label={`Membresía de ${account.business.name}`}
+                        >
+                          <MembershipBadge membership={account.business.membership} />
+                          <span className="whitespace-nowrap text-xs text-muted-foreground">
+                            {account.business.membership.paidUntil ? formatDate(account.business.membership.paidUntil, { day: 'numeric', month: 'short', year: 'numeric' }) : 'Registrar pago'}
+                          </span>
+                        </button>
+                      ) : <span className="text-muted-foreground">—</span>}
                     </TableCell>
                     <TableCell>
                       {account.business ? (
@@ -319,7 +351,10 @@ export default function AdminAccounts() {
                             <Button size="icon" variant="ghost" className="size-8" aria-label={`Más opciones de ${account.business?.name ?? account.user.name}`}><MoreVertical className="size-4" /></Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end" className="min-w-48">
-                            {account.business?.isActive && (
+                            {account.business && (
+                              <DropdownMenuItem onSelect={() => setMembershipOf(account.business)}><CreditCard /> Membresía y pagos</DropdownMenuItem>
+                            )}
+                            {account.business?.isActive && account.business.membership.status !== 'suspended' && (
                               <DropdownMenuItem asChild><Link to={`/negocio/${account.business.slug}`}><ExternalLink /> Ver página</Link></DropdownMenuItem>
                             )}
                             {account.user.disabledAt
@@ -359,6 +394,8 @@ export default function AdminAccounts() {
           </div>
         </>
       )}
+
+      <MembershipDialog business={membershipOf} onClose={() => setMembershipOf(null)} onChanged={reload} />
 
       <AlertDialog open={!!picked} onOpenChange={(open) => !open && !entering && setPicked(null)}>
         <AlertDialogContent>

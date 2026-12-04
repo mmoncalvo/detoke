@@ -4,8 +4,9 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import bcrypt from 'bcryptjs';
 import { initDb } from '../db.js';
-import { Business, BusinessCategory, ContactMessage, Order, Product, ProductCategory, User } from '../models/index.js';
+import { Business, BusinessCategory, ContactMessage, MembershipPayment, Order, Product, ProductCategory, User } from '../models/index.js';
 import { newPublicCode } from './orders.js';
+import { addDays, PLAN_PRICES, paymentPeriod, today } from '../../shared/membership.js';
 import type { OrderStatus } from '../../shared/orders.js';
 
 const seedDir = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'data', 'seed');
@@ -93,6 +94,37 @@ export async function seedOrders(set: SeedSet = 'demo', limit = 8) {
   return created;
 }
 
+/**
+ * An active annual membership for every sample business, paid on different days of the last months, so the site
+ * keeps showing them for at least half a year after a reseed. Replaces the payments the sample businesses had.
+ */
+export async function seedMemberships(set: SeedSet = 'demo', on = today()) {
+  const admin = await User.findOne({ where: { email: ADMIN_EMAIL } });
+  if (!admin) return 0;
+  const businesses = await Business.findAll({ where: { slug: readBusinesses(set).map((b) => b.slug as string) }, order: [['name', 'ASC']] });
+  for (const [index, business] of businesses.entries()) {
+    await MembershipPayment.destroy({ where: { businessId: business.id } });
+    const paidAt = addDays(on, -((index * 17) % 150));
+    const period = paymentPeriod(null, 'annual', paidAt);
+    await MembershipPayment.create({
+      businessId: business.id,
+      plan: 'annual',
+      amount: PLAN_PRICES.annual,
+      method: index % 3 === 0 ? 'cash' : 'transfer',
+      paidAt,
+      periodFrom: period.from,
+      periodUntil: period.until,
+      previousPlan: null,
+      previousPaidUntil: null,
+      registeredById: admin.id,
+      registeredByName: admin.name,
+      createdAt: new Date(`${paidAt}T15:00:00Z`),
+    }, { silent: true });
+    await business.update({ membershipPlan: 'annual', membershipPaidUntil: period.until });
+  }
+  return businesses.length;
+}
+
 /** Demo buyers, each with the sample orders placed under their name. */
 const DEMO_CUSTOMERS = [
   { email: 'cliente1@detoke.test', name: 'Lucía Fernández', phone: '099 000 101', address: 'Bulevar Artigas 1200' },
@@ -135,6 +167,7 @@ export async function seed(set: SeedSet = 'demo') {
   }
 
   await seedContactMessages();
+  await seedMemberships(set);
   await seedOrders(set);
   const customers = await seedCustomers(passwordHash);
 
@@ -192,6 +225,7 @@ export async function refreshDemo(set: SeedSet = 'demo') {
   const messages: { email: string }[] = readSeed('contact-messages.json');
   await ContactMessage.destroy({ where: { email: messages.map((m) => m.email) } });
   await seedContactMessages();
+  await seedMemberships(set);
   const orders = await seedOrders(set);
   const customers = await seedCustomers(passwordHash);
 

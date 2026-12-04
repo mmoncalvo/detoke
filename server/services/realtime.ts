@@ -3,6 +3,7 @@
 import type { Server as HttpServer } from 'node:http';
 import jwt from 'jsonwebtoken';
 import { Server } from 'socket.io';
+import { membership, type MembershipPlan } from '../../shared/membership.js';
 import type { Order as OrderDTO } from '../../shared/orders.js';
 import type { ClientToServerEvents, ServerToClientEvents } from '../../shared/realtime.js';
 import { config } from '../config.js';
@@ -68,12 +69,14 @@ export function emitOrderUpdated(order: OrderDTO) {
   io?.to([businessRoom(order.businessId), orderRoom(order.publicCode)]).emit('order:updated', order);
 }
 
-export function emitBusinessStatus(business: { id: string; isActive: boolean; disabledAt: Date | null; disabledReason: string | null }) {
+/** To the owner's panel when an admin disables or enables the business or registers a membership payment. */
+export function emitBusinessStatus(business: { id: string; isActive: boolean; disabledAt: Date | null; disabledReason: string | null; membershipPlan: MembershipPlan | null; membershipPaidUntil: string | null }) {
   io?.to(businessRoom(business.id)).emit('business:status', {
     businessId: business.id,
     isActive: business.isActive,
     disabledAt: business.disabledAt?.toISOString() ?? null,
     disabledReason: business.disabledReason,
+    membership: membership(business),
   });
 }
 

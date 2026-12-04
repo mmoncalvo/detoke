@@ -4,6 +4,7 @@ import type { SearchResult } from '../../shared/types.js';
 import { asyncHandler } from '../middleware/errorHandler.js';
 import { Business, BusinessCategory, Product } from '../models/index.js';
 import { ok } from '../services/response.js';
+import { publicBusinessWhere } from '../services/membership.js';
 
 export const searchRoutes = Router();
 
@@ -16,11 +17,11 @@ searchRoutes.get('/', asyncHandler(async (req, res) => {
   if (!term) return ok(res, []);
 
   const [businesses, products, categories] = await Promise.all([
-    Business.findAll({ where: { isActive: true }, attributes: ['id', 'name', 'slug', 'logo', 'neighborhood'], include: [{ model: BusinessCategory, attributes: ['name'] }] }),
+    Business.findAll({ where: publicBusinessWhere(), attributes: ['id', 'name', 'slug', 'logo', 'neighborhood'], include: [{ model: BusinessCategory, attributes: ['name'] }] }),
     Product.findAll({
       where: { isAvailable: true },
       attributes: ['id', 'name', 'price', 'images'],
-      include: [{ model: Business, attributes: ['name', 'slug'], where: { isActive: true } }],
+      include: [{ model: Business, attributes: ['name', 'slug'], where: publicBusinessWhere() }],
     }),
     BusinessCategory.findAll(),
   ]);
