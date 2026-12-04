@@ -5,12 +5,13 @@ import { useForm } from 'react-hook-form';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import type { z } from 'zod';
 import { defaultHours, type BusinessHours } from '@shared/business';
-import { accountSchema, customerRegisterSchema, hoursSchema, newBusinessSchema } from '@shared/schemas';
+import { accountFormSchema, accountSchema, customerRegisterFormSchema, hoursSchema, newBusinessSchema } from '@shared/schemas';
 import type { Business, BusinessCategory, Session } from '@shared/types';
 import { api, ApiError } from '@/api';
 import { GoogleSignIn } from '@/components/auth/GoogleButton';
 import { BrandMark } from '@/components/common/BrandMark';
 import { SelectField, TextField } from '@/components/common/FormFields';
+import { NewPasswordFields } from '@/components/common/PasswordFields';
 import { HoursEditor } from '@/components/dashboard/HoursEditor';
 import { LocationFields, toLocationValue, type LocationValue } from '@/components/dashboard/LocationFields';
 import { ImageUpload } from '@/components/dashboard/ImageUpload';
@@ -45,7 +46,10 @@ function StepActions({ onSkip, busy, submitLabel = 'Continuar' }: { onSkip?: () 
 }
 
 function AccountStep({ initial, emailError, onNext }: { initial?: Account; emailError?: string; onNext: (account: Account) => void }) {
-  const form = useForm<z.input<typeof accountSchema>, unknown, Account>({ resolver: zodResolver(accountSchema), defaultValues: initial ?? { name: '', email: '', password: '' } });
+  const form = useForm<z.input<typeof accountFormSchema>, unknown, z.output<typeof accountFormSchema>>({
+    resolver: zodResolver(accountFormSchema),
+    defaultValues: initial ? { ...initial, confirmPassword: initial.password } : { name: '', email: '', password: '', confirmPassword: '' },
+  });
 
   useEffect(() => {
     if (emailError) form.setError('email', { message: emailError });
@@ -54,10 +58,10 @@ function AccountStep({ initial, emailError, onNext }: { initial?: Account; email
   return (
     <Form {...form}>
       <GoogleSignIn label="Registrarme con Google" as="seller" />
-      <form onSubmit={form.handleSubmit(onNext)} className="mt-4 space-y-4" noValidate>
+      <form onSubmit={form.handleSubmit(({ confirmPassword: _, ...account }) => onNext(account))} className="mt-4 space-y-4" noValidate>
         <TextField control={form.control} name="name" label="Tu nombre" autoComplete="name" autoFocus />
         <TextField control={form.control} name="email" label="Email" type="email" autoComplete="email" />
-        <TextField control={form.control} name="password" label="Contraseña" type="password" autoComplete="new-password" description="Al menos 8 caracteres." />
+        <NewPasswordFields />
         <StepActions />
       </form>
     </Form>
@@ -217,21 +221,24 @@ function BusinessRegister() {
   );
 }
 
-type CustomerInput = z.input<typeof customerRegisterSchema>;
-type CustomerOutput = z.output<typeof customerRegisterSchema>;
+type CustomerInput = z.input<typeof customerRegisterFormSchema>;
+type CustomerOutput = z.output<typeof customerRegisterFormSchema>;
 
 /** A buyer's account: name, email and password (or Google), and the phone if they want. */
 function CustomerRegister() {
   useTitle('Crear cuenta');
   const navigate = useNavigate();
   const { user, isLoading, signIn } = useAuth();
-  const form = useForm<CustomerInput, unknown, CustomerOutput>({ resolver: zodResolver(customerRegisterSchema), defaultValues: { name: '', email: '', password: '', phone: '' } });
+  const form = useForm<CustomerInput, unknown, CustomerOutput>({
+    resolver: zodResolver(customerRegisterFormSchema),
+    defaultValues: { name: '', email: '', password: '', confirmPassword: '', phone: '' },
+  });
 
   useEffect(() => {
     if (!isLoading && user) navigate('/', { replace: true });
   }, [isLoading, user, navigate]);
 
-  const onSubmit = form.handleSubmit(async (values) => {
+  const onSubmit = form.handleSubmit(async ({ confirmPassword: _, ...values }) => {
     try {
       signIn(await api<Session>('/auth/register/customer', { method: 'POST', body: values }));
       toast.success('¡Listo! Tus pedidos y tu carrito ya quedan guardados en tu cuenta');
@@ -248,7 +255,7 @@ function CustomerRegister() {
         <form onSubmit={onSubmit} className="mt-4 space-y-4" noValidate>
           <TextField control={form.control} name="name" label="Tu nombre" autoComplete="name" autoFocus />
           <TextField control={form.control} name="email" label="Email" type="email" autoComplete="email" />
-          <TextField control={form.control} name="password" label="Contraseña" type="password" autoComplete="new-password" description="Al menos 8 caracteres." />
+          <NewPasswordFields />
           <TextField control={form.control} name="phone" label="Teléfono (opcional)" type="tel" autoComplete="tel" description="Para que los comercios te puedan avisar." />
           <Button type="submit" size="lg" className="w-full" disabled={form.formState.isSubmitting}>{form.formState.isSubmitting && <Loader2 className="animate-spin" />} Crear cuenta</Button>
         </form>

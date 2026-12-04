@@ -45,11 +45,33 @@ const dayHours = z
 
 export const hoursSchema = z.object(Object.fromEntries(DAYS.map((day) => [day, dayHours]))) as unknown as z.ZodType<BusinessHours>;
 
+/** Password rules, shared by the schema and the live hints next to the field. */
+export const PASSWORD_MIN = 8;
+export const PASSWORD_MAX = 72;
+export const PASSWORD_RULES = [
+  { label: `Al menos ${PASSWORD_MIN} caracteres`, error: `Usá al menos ${PASSWORD_MIN} caracteres`, test: (value: string) => value.length >= PASSWORD_MIN },
+] as const;
+
 export const accountSchema = z.object({
   name: required('tu nombre'),
   email: z.string({ error: 'Completá el email' }).trim().toLowerCase().email('Ingresá un email válido'),
-  password: z.string({ error: 'Elegí una contraseña' }).min(8, 'Usá al menos 8 caracteres').max(72, 'Máximo 72 caracteres'),
+  password: z.string({ error: 'Elegí una contraseña' }).min(PASSWORD_MIN, PASSWORD_RULES[0].error).max(PASSWORD_MAX, `Máximo ${PASSWORD_MAX} caracteres`),
 });
+
+/**
+ * "Repeat the password" in the sign-up forms. Only the web uses it: the API takes the password once.
+ * The check runs even while other fields still have errors, so the mismatch shows up right away.
+ */
+const confirmPasswordShape = { confirmPassword: z.string({ error: 'Repetí la contraseña' }).min(1, 'Repetí la contraseña') };
+const passwordsMatch = (data: { password: string; confirmPassword: string }) => data.password === data.confirmPassword;
+const passwordsMatchError = {
+  path: ['confirmPassword'],
+  message: 'Las contraseñas no coinciden',
+  when: ({ value }: { value: unknown }) => {
+    const data = value as { password?: unknown; confirmPassword?: unknown };
+    return typeof data.password === 'string' && typeof data.confirmPassword === 'string' && data.confirmPassword !== '';
+  },
+};
 
 export const newBusinessSchema = z.object({
   name: required('el nombre del negocio', 80),
@@ -61,6 +83,10 @@ export const registerSchema = accountSchema.extend({ business: newBusinessSchema
 
 /** A customer account: just who you are. */
 export const customerRegisterSchema = accountSchema.extend({ phone: optionalPhone });
+
+/** The sign-up forms on the web: the same fields plus the repeated password. */
+export const accountFormSchema = accountSchema.extend(confirmPasswordShape).refine(passwordsMatch, passwordsMatchError);
+export const customerRegisterFormSchema = customerRegisterSchema.extend(confirmPasswordShape).refine(passwordsMatch, passwordsMatchError);
 
 export const cartSchema = z.object({
   items: z.array(z.object({ productId: z.string().min(1), quantity: z.number().int().min(1).max(99) })).max(100, 'El carrito tiene demasiados productos'),
