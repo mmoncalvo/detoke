@@ -4,6 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import bcrypt from 'bcryptjs';
 import { initDb } from '../db.js';
+import { businessZoneFields, placeZone, type Placeable } from '../../shared/location.js';
 import { Business, BusinessCategory, ContactMessage, MembershipPayment, Order, Product, ProductCategory, User } from '../models/index.js';
 import { newPublicCode } from './orders.js';
 import { addDays, daysBetween, PLAN_PRICES, paymentPeriod, today } from '../../shared/membership.js';
@@ -180,6 +181,12 @@ export async function seedCustomers(passwordHash: string) {
 
 export const seedContactMessages = () => ContactMessage.bulkCreate(readSeed('contact-messages.json'));
 
+/** The seed files keep city and province as text: store the locality of the shared list too. */
+function withZone<T extends Placeable>(data: T): T {
+  const { localityId } = placeZone(data);
+  return localityId ? { ...data, ...businessZoneFields(localityId) } : data;
+}
+
 export async function seed(set: SeedSet = 'demo') {
   await initDb({ reset: true });
 
@@ -195,7 +202,7 @@ export async function seed(set: SeedSet = 'demo') {
   let productCount = 0;
   for (const { owner, category, products, ...data } of businesses) {
     const user = await User.create({ ...owner, passwordHash, emailVerifiedAt: new Date() });
-    const business = await Business.create({ ...data, ownerId: user.id, businessCategoryId: businessCategoryIds.get(category) });
+    const business = await Business.create({ ...withZone(data), ownerId: user.id, businessCategoryId: businessCategoryIds.get(category) });
     await Product.bulkCreate(products.map(({ category: productCategory, ...product }) => ({
       ...product,
       businessId: business.id,
@@ -243,7 +250,7 @@ export async function refreshDemo(set: SeedSet = 'demo') {
   for (const { owner, category, products, ...data } of businesses) {
     const existingUser = await User.findOne({ where: { email: owner.email } });
     const user = existingUser ? await existingUser.update({ ...owner, passwordHash, emailVerifiedAt: new Date() }) : await User.create({ ...owner, passwordHash, emailVerifiedAt: new Date() });
-    const fields = { ...data, ownerId: user.id, businessCategoryId: businessCategoryIds.get(category) };
+    const fields = { ...withZone(data), ownerId: user.id, businessCategoryId: businessCategoryIds.get(category) };
     let business = await Business.findOne({ where: { ownerId: user.id } });
     if (business) {
       await Order.destroy({ where: { businessId: business.id } });

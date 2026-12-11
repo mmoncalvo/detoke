@@ -266,6 +266,7 @@ export default function AdminAccounts() {
             <SelectItem value="active">Publicados</SelectItem>
             <SelectItem value="inactive">Deshabilitados</SelectItem>
             <SelectItem value="incomplete">Perfil incompleto</SelectItem>
+            <SelectItem value="noLocality">Sin localidad</SelectItem>
           </SelectContent>
         </Select>
         <Select value={membershipFilter} onValueChange={setMembershipFilter}>

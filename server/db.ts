@@ -35,4 +35,7 @@ export async function initDb(opts: { reset?: boolean } = {}) {
     return;
   }
   await sequelize.sync(isPostgres ? { alter: true } : {});
+  // Businesses saved before the shared list of localities get theirs from their texts or map point.
+  const { backfillBusinessZones } = await import('./services/businessZone.js');
+  await backfillBusinessZones();
 }

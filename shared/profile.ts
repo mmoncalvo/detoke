@@ -15,7 +15,7 @@ export function profileChecklist(business: Business, productCount: number): Prof
     { key: 'logo', label: 'Subí tu logo', done: !!business.logo, to: '/dashboard/business' },
     { key: 'cover', label: 'Sumá una foto de portada', done: !!business.coverImage, to: '/dashboard/business' },
     { key: 'description', label: 'Contá de qué se trata tu negocio', done: !!business.description, to: '/dashboard/business' },
-    { key: 'location', label: 'Marcá tu ubicación en el mapa', done: business.latitude != null && !!business.address, to: '/dashboard/business' },
+    { key: 'location', label: 'Elegí tu localidad y marcá tu ubicación en el mapa', done: !!business.localityId && business.latitude != null && !!business.address, to: '/dashboard/business' },
     { key: 'hours', label: 'Cargá tus horarios', done: hasHours(business.hours), to: '/dashboard/hours' },
     { key: 'products', label: 'Publicá al menos tres productos', done: productCount >= 3, to: '/dashboard/products' },
     { key: 'gallery', label: 'Agregá fotos a tu galería', done: business.gallery.length > 0, to: '/dashboard/gallery' },

@@ -1,4 +1,4 @@
-import { CalendarClock, Check, ChevronRight, Copy, EyeOff, Images, Package, Share2, Star } from 'lucide-react';
+import { CalendarClock, Check, MapPin, ChevronRight, Copy, EyeOff, Images, Package, Share2, Star } from 'lucide-react';
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -70,6 +70,15 @@ export default function Overview() {
           <CalendarClock className="hidden size-4 shrink-0 sm:block" />
           <p className="flex-1">{membershipMessage(membership)} Renovala para que tu negocio siga apareciendo.</p>
           <Button asChild size="sm" variant="outline" className="shrink-0 border-warning/40 bg-transparent hover:bg-warning/15"><Link to="/dashboard/membership">Ver membresía</Link></Button>
+        </div>
+      )}
+
+      {/* Without a locality of the list, buyers who chose their zone see it last, under "Otras ciudades". */}
+      {!business.localityId && (
+        <div className="flex flex-col gap-3 rounded-lg border border-primary/20 bg-primary/5 px-4 py-3 text-sm sm:flex-row sm:items-center">
+          <MapPin className="hidden size-4 shrink-0 text-primary sm:block" />
+          <p className="flex-1">Elegí tu localidad para aparecer primero a los clientes de tu zona.</p>
+          <Button asChild size="sm" variant="outline" className="shrink-0 bg-transparent"><Link to="/dashboard/business">Elegir localidad</Link></Button>
         </div>
       )}
 

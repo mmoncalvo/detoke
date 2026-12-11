@@ -17,7 +17,7 @@ import { businessOf, userData } from './auth.js';
 
 export const adminRoutes = Router();
 
-// Admin: accounts with their business. Filters: search, category (slug), status (active, inactive, incomplete),
+// Admin: accounts with their business. Filters: search, category (slug), status (active, inactive, incomplete, noLocality),
 // membership (active, dueSoon, overdue, suspended)
 adminRoutes.get('/users', requireAuth, requireAdmin, asyncHandler(async (req, res) => {
   const page = Math.max(1, Number(req.query.page) || 1);
@@ -45,7 +45,7 @@ adminRoutes.get('/users', requireAuth, requireAdmin, asyncHandler(async (req, re
     return {
       user: { ...userData(user), createdAt: user.createdAt.toISOString(), disabledAt: user.disabledAt?.toISOString() ?? null, disabledReason: user.disabledReason },
       business: business
-        ? { id: business.id, name: business.name, slug: business.slug, logo: business.logo, isActive: business.isActive, isVerified: business.isVerified, disabledAt: business.disabledAt?.toISOString() ?? null, disabledReason: business.disabledReason, category: business.category ?? null, membership: membership(business, on) }
+        ? { id: business.id, name: business.name, slug: business.slug, logo: business.logo, isActive: business.isActive, isVerified: business.isVerified, disabledAt: business.disabledAt?.toISOString() ?? null, disabledReason: business.disabledReason, localityId: business.localityId ?? null, category: business.category ?? null, membership: membership(business, on) }
         : null,
       productCount,
       profile: { done, total: steps.length, complete: steps.length > 0 && done === steps.length },
@@ -56,7 +56,7 @@ adminRoutes.get('/users', requireAuth, requireAdmin, asyncHandler(async (req, re
     (!term || [a.user.name, a.user.email, a.business?.name].some((text) => text && fold(text).includes(term))) &&
     (!category || a.business?.category?.slug === category) &&
     (!type || (type === 'seller' && !!a.business) || (type === 'customer' && !a.business)) &&
-    (!status || (status === 'active' && a.business?.isActive && !a.user.disabledAt) || (status === 'inactive' && ((a.business && !a.business.isActive) || !!a.user.disabledAt)) || (status === 'incomplete' && !!a.business && !a.profile.complete)) &&
+    (!status || (status === 'active' && a.business?.isActive && !a.user.disabledAt) || (status === 'inactive' && ((a.business && !a.business.isActive) || !!a.user.disabledAt)) || (status === 'incomplete' && !!a.business && !a.profile.complete) || (status === 'noLocality' && !!a.business && !a.business.localityId)) &&
     (!membershipFilter || (!!a.business && (membershipFilter === 'dueSoon' ? a.business.membership.dueSoon : a.business.membership.status === membershipFilter as MembershipStatus))));
 
   ok(res, { items: filtered.slice((page - 1) * limit, page * limit), total: filtered.length, page, pages: Math.max(1, Math.ceil(filtered.length / limit)) });

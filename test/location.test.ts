@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { distanceKm, findLocality, locationLabel, nearestLocality, placeZone, sortByLocation, toCustomerLocation } from '../shared/location.js';
+import { businessZoneFields, distanceKm, findLocality, localityForPoint, locationLabel, nearestLocality, placeZone, sortByLocation, toCustomerLocation } from '../shared/location.js';
+import { backfillBusinessZones } from '../server/services/businessZone.js';
 import { DEPARTMENTS, LOCALITIES } from '../shared/uruguay.js';
 import { initDb } from '../server/db.js';
 import { Business, BusinessCategory } from '../server/models/index.js';
@@ -101,5 +102,41 @@ describe('search near a zone', () => {
     expect(await names('&zone=soriano-dolores')).toEqual(['Pizza Cerca', 'Pizza Lejos']);
     expect(await names('&zone=montevideo-montevideo&lat=-34.9&lng=-56.17')).toEqual(['Pizza Lejos', 'Pizza Cerca']);
     expect((await request(app).get('/api/search?q=pizza&zone=nowhere')).status).toBe(200);
+  });
+});
+
+describe('business location from the shared list', () => {
+  it('fills city, province and department from the locality and checks the map point', async () => {
+    const { pizzas } = await createCategories().catch(async () => ({ pizzas: (await BusinessCategory.findOne({ where: { slug: 'pizzeria' } }))! }));
+    const seller = await register(pizzas.id, 'Pizza Dolores');
+    const put = (body: object) => request(app).put('/api/businesses/me').set(auth(seller.token)).send(body);
+
+    const ok = await put({ localityId: 'soriano-dolores', address: 'Asencio 1234', latitude: -33.533, longitude: -58.214, city: 'Otra', province: 'Otra' });
+    expect(ok.status).toBe(200);
+    expect(ok.body.data).toMatchObject({ localityId: 'soriano-dolores', department: 'SO', city: 'Dolores', province: 'Soriano', address: 'Asencio 1234' });
+
+    expect((await put({ localityId: 'nowhere' })).status).toBe(400);
+    expect((await put({ localityId: null })).status).toBe(400); // keeps an address and a point
+    expect((await put({ localityId: 'montevideo-montevideo' })).status).toBe(400); // the point is in Dolores
+    expect((await put({ localityId: null, address: null, latitude: null, longitude: null })).body.data).toMatchObject({ localityId: null, department: null, city: null });
+    expect((await put({ tagline: 'Sin tocar la ubicación' })).status).toBe(200);
+  });
+
+  it('places businesses saved with free text when the server starts', async () => {
+    const { pizzas } = await createCategories().catch(async () => ({ pizzas: (await BusinessCategory.findOne({ where: { slug: 'pizzeria' } }))! }));
+    const old = await register(pizzas.id, 'Pizza Vieja');
+    const lost = await register(pizzas.id, 'Pizza Perdida');
+    await Business.update({ city: 'Colonia del Sacramento', province: 'Departamento de Colonia' }, { where: { id: old.business.id } });
+    await Business.update({ city: 'Rosario', province: 'Santa Fe', latitude: -32.95, longitude: -60.65 }, { where: { id: lost.business.id } });
+    await backfillBusinessZones();
+    expect((await Business.findByPk(old.business.id))!.toJSON()).toMatchObject({ localityId: 'colonia-colonia-del-sacramento', department: 'CO', city: 'Colonia del Sacramento', province: 'Colonia' });
+    expect((await Business.findByPk(lost.business.id))!.localityId).toBeNull();
+  });
+
+  it('picks the locality of a map point inside the department the map names', () => {
+    expect(localityForPoint({ latitude: -33.53, longitude: -58.21 })?.locality.id).toBe('soriano-dolores');
+    expect(localityForPoint({ latitude: -34.84, longitude: -54.64 }, 'Maldonado')?.locality.id).toBe('maldonado-jose-ignacio');
+    expect(localityForPoint({ latitude: -32.95, longitude: -60.65 })).toBeNull();
+    expect(businessZoneFields('rocha-la-pedrera')).toEqual({ localityId: 'rocha-la-pedrera', department: 'RO', city: 'La Pedrera', province: 'Rocha' });
   });
 });

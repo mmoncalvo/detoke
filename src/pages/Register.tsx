@@ -13,7 +13,7 @@ import { BrandMark } from '@/components/common/BrandMark';
 import { SelectField, TextField } from '@/components/common/FormFields';
 import { NewPasswordFields } from '@/components/common/PasswordFields';
 import { HoursEditor } from '@/components/dashboard/HoursEditor';
-import { LocationFields, toLocationValue, type LocationValue } from '@/components/dashboard/LocationFields';
+import { LocationFields, toLocationPayload, toLocationValue, type LocationValue } from '@/components/dashboard/LocationFields';
 import { ImageUpload } from '@/components/dashboard/ImageUpload';
 import { Button } from '@/components/ui/button';
 import { Form } from '@/components/ui/form';
@@ -95,7 +95,7 @@ function LocationStep({ onNext }: { onNext: () => void }) {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setBusy(true);
-    if (await save(location, '')) onNext();
+    if (await save(toLocationPayload(location), '')) onNext();
     setBusy(false);
   };
 

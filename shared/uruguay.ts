@@ -1,6 +1,7 @@
 // Departments and main localities of Uruguay, for the customer's zone (shared/location.ts).
 // Localities: GeoNames places of 1,000+ inhabitants (via the all-the-cities package, CC BY 4.0), plus a few
 // coastal ones of Canelones that GeoNames lists as part of other places. Coordinates are the town center.
+// Ids never change once published: add new localities, never rename or remove one.
 
 export const DEPARTMENTS = [
   { code: 'AR', name: 'Artigas' },
@@ -79,6 +80,10 @@ export const LOCALITIES: Locality[] = [
   L('CA', 'Juanicó', -34.5945, -56.2533, 'canelones-juanico'),
   L('CA', 'La Floresta', -34.7557, -55.6814, 'canelones-la-floresta'),
   L('CA', 'Aguas Corrientes', -34.5219, -56.3936, 'canelones-aguas-corrientes'),
+  L('CA', 'Jaureguiberry', -34.7833, -55.3833, 'canelones-jaureguiberry'),
+  L('CA', 'Neptunia', -34.77, -55.86, 'canelones-neptunia'),
+  L('CA', 'San Luis', -34.7667, -55.5833, 'canelones-san-luis'),
+  L('CA', 'Cuchilla Alta', -34.8, -55.42, 'canelones-cuchilla-alta'),
   // Cerro Largo
   L('CL', 'Melo', -32.3703, -54.1675, 'cerro-largo-melo'),
   L('CL', 'Río Branco', -32.598, -53.3858, 'cerro-largo-rio-branco'),
@@ -95,6 +100,8 @@ export const LOCALITIES: Locality[] = [
   L('CO', 'Tarariras', -34.2655, -57.6187, 'colonia-tarariras'),
   L('CO', 'Florencio Sánchez', -33.8778, -57.3717, 'colonia-florencio-sanchez'),
   L('CO', 'Ombúes de Lavalle', -33.9378, -57.8096, 'colonia-ombues-de-lavalle'),
+  L('CO', 'Colonia Valdense', -34.3375, -57.2267, 'colonia-colonia-valdense'),
+  L('CO', 'Conchillas', -34.1667, -58.0333, 'colonia-conchillas'),
   // Durazno
   L('DU', 'Durazno', -33.3806, -56.5236, 'durazno-durazno'),
   L('DU', 'Sarandí del Yi', -33.35, -55.6333, 'durazno-sarandi-del-yi'),
@@ -119,6 +126,7 @@ export const LOCALITIES: Locality[] = [
   L('LA', 'Solís de Mataojo', -34.5995, -55.4681, 'lavalleja-solis-de-mataojo'),
   L('LA', 'José Batlle y Ordóñez', -33.4667, -55.1167, 'lavalleja-jose-batlle-y-ordonez'),
   L('LA', 'Mariscala', -34.0408, -54.7773, 'lavalleja-mariscala'),
+  L('LA', 'Villa Serrana', -34.3167, -54.9833, 'lavalleja-villa-serrana'),
   // Maldonado
   L('MA', 'Maldonado', -34.9, -54.95, 'maldonado-maldonado'),
   L('MA', 'San Carlos', -34.7912, -54.9182, 'maldonado-san-carlos'),
@@ -126,6 +134,9 @@ export const LOCALITIES: Locality[] = [
   L('MA', 'Punta del Este', -34.9475, -54.9338, 'maldonado-punta-del-este'),
   L('MA', 'Pan de Azúcar', -34.7787, -55.2358, 'maldonado-pan-de-azucar'),
   L('MA', 'Aiguá', -34.205, -54.7566, 'maldonado-aigua'),
+  L('MA', 'José Ignacio', -34.8417, -54.6333, 'maldonado-jose-ignacio'),
+  L('MA', 'La Barra', -34.9119, -54.8686, 'maldonado-la-barra'),
+  L('MA', 'Pueblo Garzón', -34.6, -54.55, 'maldonado-pueblo-garzon'),
   // Montevideo
   L('MO', 'Montevideo', -34.9033, -56.1882, 'montevideo-montevideo'),
   // Paysandú
@@ -140,6 +151,7 @@ export const LOCALITIES: Locality[] = [
   L('RN', 'Young', -32.6984, -57.6269, 'rio-negro-young'),
   L('RN', 'Nuevo Berlín', -32.9797, -58.0586, 'rio-negro-nuevo-berlin'),
   L('RN', 'San Javier', -32.6652, -58.1332, 'rio-negro-san-javier'),
+  L('RN', 'Las Cañas', -33.1667, -58.3667, 'rio-negro-las-canas'),
   // Rivera
   L('RV', 'Rivera', -30.9053, -55.5508, 'rivera-rivera'),
   L('RV', 'Tranqueras', -31.2, -55.75, 'rivera-tranqueras'),
@@ -154,10 +166,18 @@ export const LOCALITIES: Locality[] = [
   L('RO', 'Cebollatí', -33.267, -53.7942, 'rocha-cebollati'),
   L('RO', 'Dieciocho de Julio', -33.6822, -53.5532, 'rocha-dieciocho-de-julio'),
   L('RO', 'Velázquez', -34.0363, -54.2805, 'rocha-velazquez'),
+  L('RO', 'La Pedrera', -34.5917, -54.1286, 'rocha-la-pedrera'),
+  L('RO', 'Punta del Diablo', -34.0461, -53.5419, 'rocha-punta-del-diablo'),
+  L('RO', 'Aguas Dulces', -34.2756, -53.7917, 'rocha-aguas-dulces'),
+  L('RO', 'Cabo Polonio', -34.4011, -53.7853, 'rocha-cabo-polonio'),
+  L('RO', 'Barra de Valizas', -34.3392, -53.7917, 'rocha-barra-de-valizas'),
+  L('RO', 'La Coronilla', -33.9, -53.5167, 'rocha-la-coronilla'),
+  L('RO', 'Barra del Chuy', -33.7389, -53.3972, 'rocha-barra-del-chuy'),
   // Salto
   L('SA', 'Salto', -31.3833, -57.9667, 'salto-salto'),
   L('SA', 'Villa Constitución', -31.0691, -57.8495, 'salto-villa-constitucion'),
   L('SA', 'Belén', -30.7872, -57.7758, 'salto-belen'),
+  L('SA', 'Termas del Daymán', -31.45, -57.9, 'salto-termas-del-dayman'),
   // San José
   L('SJ', 'San José de Mayo', -34.3375, -56.7136, 'san-jose-san-jose-de-mayo'),
   L('SJ', 'Ciudad del Plata', -34.7649, -56.3645, 'san-jose-ciudad-del-plata'),
@@ -166,6 +186,7 @@ export const LOCALITIES: Locality[] = [
   L('SJ', 'Ecilda Paullier', -34.3578, -57.0488, 'san-jose-ecilda-paullier'),
   L('SJ', 'Puntas de Valdéz', -34.5855, -56.701, 'san-jose-puntas-de-valdez'),
   L('SJ', 'Rafael Perazza', -34.5233, -56.7971, 'san-jose-rafael-perazza'),
+  L('SJ', 'Kiyú', -34.6833, -56.7333, 'san-jose-kiyu'),
   // Soriano
   L('SO', 'Mercedes', -33.2524, -58.0305, 'soriano-mercedes'),
   L('SO', 'Dolores', -33.5301, -58.217, 'soriano-dolores'),

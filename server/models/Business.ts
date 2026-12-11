@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import { BelongsTo, Column, DataType, ForeignKey, HasMany, Model, PrimaryKey, Table } from 'sequelize-typescript';
 import { emptyHours, type BusinessHours, type DeliveryOption, type PaymentMethod } from '../../shared/business.js';
 import type { MembershipPlan } from '../../shared/membership.js';
+import type { DepartmentCode } from '../../shared/uruguay.js';
 import { BusinessCategory } from './BusinessCategory.js';
 import { decimalColumn } from './decimal.js';
 import { MembershipPayment } from './MembershipPayment.js';
@@ -34,6 +35,10 @@ export class Business extends Model {
   @Column(DataType.STRING) neighborhood!: string | null;
   @Column(DataType.STRING) city!: string | null;
   @Column(DataType.STRING) province!: string | null;
+  /** Locality of the shared list (shared/uruguay.ts), e.g. "soriano-dolores"; city and province hold its names. */
+  @Column(DataType.STRING) localityId!: string | null;
+  /** Department code of that locality, e.g. "SO". */
+  @Column(DataType.STRING) department!: DepartmentCode | null;
   @Column(DataType.STRING) postalCode!: string | null;
   @Column(decimalColumn('latitude', 10, 7)) latitude!: number | null;
   @Column(decimalColumn('longitude', 10, 7)) longitude!: number | null;

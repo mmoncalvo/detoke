@@ -186,8 +186,8 @@ export const businessUpdateSchema = z
     facebook: optionalUrl,
     address: optionalText(160),
     neighborhood: optionalText(80),
-    city: optionalText(80),
-    province: optionalText(80),
+    // City, province and department come from the locality (the server fills them in).
+    localityId: z.string().trim().nullish().transform((v) => v || null).refine((v) => v === null || !!findLocality(v), 'Elegí una localidad de la lista'),
     postalCode: optionalText(12),
     latitude: z.number().min(-90).max(90).nullish(),
     longitude: z.number().min(-180).max(180).nullish(),

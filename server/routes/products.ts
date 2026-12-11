@@ -11,7 +11,7 @@ import { publicBusinessWhere } from '../services/membership.js';
 
 export const productRoutes = Router();
 
-const BUSINESS_SUMMARY = ['id', 'name', 'slug', 'logo', 'whatsapp', 'hours', 'deliveryOptions', 'deliveryFee', 'minimumOrder', 'paymentMethods', 'city', 'province', 'latitude', 'longitude'];
+const BUSINESS_SUMMARY = ['id', 'name', 'slug', 'logo', 'whatsapp', 'hours', 'deliveryOptions', 'deliveryFee', 'minimumOrder', 'paymentMethods', 'city', 'province', 'localityId', 'department', 'latitude', 'longitude'];
 
 /** The product with that id, if it belongs to the requester's business. */
 async function findOwnProduct(req: Request) {

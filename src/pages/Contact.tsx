@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { CheckCircle2, Clock, Loader2, Mail, MessageCircle, Store } from 'lucide-react';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import type { z } from 'zod';
 import { CONTACT_REASONS, CONTACT_REASON_LABELS, REASONS_WITH_BUSINESS, type ContactInfo, type ContactReason } from '@shared/contact';
@@ -61,13 +61,16 @@ export default function Contact() {
   const info = useFetch<ContactInfo>('/contact/info');
   const [sent, setSent] = useState(false);
 
+  // Links can preset the reason and start the message (e.g. "¿No está tu localidad?" in the business location form).
+  const [params] = useSearchParams();
+  const presetReason = CONTACT_REASONS.find((r) => r === params.get('reason'));
   const blank = (): Input => ({
     name: user?.name ?? '',
     email: user?.email ?? '',
     phone: '',
-    reason: undefined as unknown as ContactReason,
+    reason: (presetReason ?? undefined) as unknown as ContactReason,
     businessName: business?.name ?? '',
-    message: '',
+    message: (params.get('message') ?? '').slice(0, 500),
     consent: false,
     company: '',
   });

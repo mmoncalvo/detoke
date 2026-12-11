@@ -6,6 +6,7 @@ import { currentBusiness, currentUser, requireAuth } from '../middleware/require
 import { Business, BusinessCategory, MembershipPayment, Product, ProductCategory } from '../models/index.js';
 import { ok } from '../services/response.js';
 import { uniqueSlug } from '../services/slug.js';
+import { resolveBusinessLocation } from '../services/businessZone.js';
 import { saveImage, upload } from '../services/upload.js';
 import { ownerBusinessJson, publicBusinessAttributes, publicBusinessWhere } from '../services/membership.js';
 import { membership, trialPaidUntil } from '../../shared/membership.js';
@@ -74,7 +75,7 @@ businessRoutes.put('/me', requireAuth, asyncHandler(async (req, res) => {
   if (data.businessCategoryId && !(await BusinessCategory.findByPk(data.businessCategoryId))) throw new HttpError(400, 'Elegí un rubro de la lista');
 
   const business = await currentBusiness(req);
-  await business.update(data);
+  await business.update(resolveBusinessLocation(data, business));
   ok(res, await withCategory(business));
 }));
 

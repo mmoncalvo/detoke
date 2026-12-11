@@ -84,6 +84,8 @@ export function toCustomerLocation(input: LocationInput, now = new Date()): Cust
 
 /** A business's place as it is stored: free text from the geocoder, and its map point if set. */
 export interface Placeable {
+  /** Set for businesses saved with the shared list; then the texts are not needed. */
+  localityId?: string | null;
   city?: string | null;
   province?: string | null;
   latitude?: number | null;
@@ -99,7 +101,7 @@ export interface PlaceZone {
 /** Same locality, then nearby (same department or within this distance), then the rest ("Otras ciudades"). */
 export const NEARBY_KM = 30;
 
-const foldName = (text: string) => text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/^departamento de /, '').trim();
+export const foldName = (text: string) => text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/^departamento de /, '').trim();
 const departmentByName = new Map<string, DepartmentCode>(DEPARTMENTS.map((d) => [foldName(d.name), d.code]));
 
 /**
@@ -109,11 +111,14 @@ const departmentByName = new Map<string, DepartmentCode>(DEPARTMENTS.map((d) => 
 export function placeZone(place: Placeable): PlaceZone {
   const hasPoint = place.latitude != null && place.longitude != null;
   const point = hasPoint ? { latitude: Number(place.latitude), longitude: Number(place.longitude) } : null;
+  const listed = place.localityId ? findLocality(place.localityId) : undefined;
+  if (listed) return { localityId: listed.id, department: listed.department, point: point ?? { latitude: listed.latitude, longitude: listed.longitude } };
   let department: DepartmentCode | null = place.province ? departmentByName.get(foldName(place.province)) ?? null : null;
 
   const city = place.city ? foldName(place.city) : '';
   let candidates = city ? LOCALITIES.filter((l) => foldName(l.name) === city && (!department || l.department === department)) : [];
-  if (point && candidates.length > 1) candidates = [...candidates].sort((a, b) => distanceKm(point, a) - distanceKm(point, b));
+  // A namesake far from the map point is another place (Rosario, Santa Fe is not Rosario, Colonia).
+  if (point) candidates = candidates.filter((l) => distanceKm(point, l) <= MAX_DEVICE_DISTANCE_KM).sort((a, b) => distanceKm(point, a) - distanceKm(point, b));
   let locality: Locality | null = candidates[0] ?? null;
   if (!locality && point) {
     const near = nearestLocality(point);
@@ -155,4 +160,45 @@ export function sortByLocation<T>(items: T[], location: CustomerLocation | null,
     || (a.tier === 0 ? 0 : (a.km ?? Infinity) - (b.km ?? Infinity))
     || a.index - b.index);
   return { items: ranked.map((r) => r.item), nearCount: ranked.filter((r) => r.tier < 2).length };
+}
+
+// ------------------------------------------------------------------ business location (the dashboard form)
+
+/** Beyond this, a business's locality is still picked from its map point, with a notice to check it. */
+export const FAR_LOCALITY_KM = 10;
+
+/** The fields a business stores for its locality: the key, its department and their names. */
+export function businessZoneFields(localityId: string | null) {
+  const locality = localityId ? findLocality(localityId) : undefined;
+  return {
+    localityId: locality?.id ?? null,
+    department: locality?.department ?? null,
+    city: locality?.name ?? null,
+    province: locality ? departmentName(locality.department) : null,
+  };
+}
+
+/** The department named by a geocoder ("Soriano", "Departamento de Soriano"), if it is one of the 19. */
+export const departmentFromText = (text: string | null | undefined): DepartmentCode | null => (text ? departmentByName.get(foldName(text)) ?? null : null);
+
+/**
+ * The locality for a map point: the closest of the list, inside the department the map service names when
+ * it names one (points near a border). null when the point is far from every locality (outside Uruguay).
+ */
+export function localityForPoint(point: { latitude: number; longitude: number }, departmentText?: string | null): { locality: Locality; km: number } | null {
+  const department = departmentFromText(departmentText);
+  let best: Locality | null = null;
+  let bestKm = Infinity;
+  for (const locality of LOCALITIES) {
+    if (department && locality.department !== department) continue;
+    const km = distanceKm(point, locality);
+    if (km < bestKm) {
+      best = locality;
+      bestKm = km;
+    }
+  }
+  if (best && bestKm <= MAX_DEVICE_DISTANCE_KM) return { locality: best, km: bestKm };
+  // The named department had nothing near: fall back to the whole list.
+  if (department) return localityForPoint(point, null);
+  return null;
 }

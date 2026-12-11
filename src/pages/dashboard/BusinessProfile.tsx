@@ -7,7 +7,7 @@ import { businessUpdateSchema } from '@shared/schemas';
 import type { Business, BusinessCategory } from '@shared/types';
 import { SelectField, TextAreaField, TextField } from '@/components/common/FormFields';
 import { ImageUpload } from '@/components/dashboard/ImageUpload';
-import { LocationFields, toLocationValue, type LocationValue } from '@/components/dashboard/LocationFields';
+import { LocationFields, toLocationPayload, toLocationValue, type LocationValue } from '@/components/dashboard/LocationFields';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Form } from '@/components/ui/form';
@@ -43,7 +43,7 @@ function ProfileForm({ business }: { business: Business }) {
   const [location, setLocation] = useState<LocationValue>(() => toLocationValue(business));
 
   const onSubmit = form.handleSubmit(async (values) => {
-    await save({ ...values, ...location });
+    await save({ ...values, ...toLocationPayload(location) });
   });
 
   return (
@@ -74,7 +74,7 @@ function ProfileForm({ business }: { business: Business }) {
           </div>
         </Section>
 
-        <Section title="Ubicación" description="Elegí la ciudad, buscá la dirección o marcá el punto en el mapa.">
+        <Section title="Ubicación" description="Elegí el departamento y la localidad, buscá la dirección o marcá el punto en el mapa.">
           <LocationFields value={location} onChange={setLocation} />
         </Section>
 

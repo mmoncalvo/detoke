@@ -11,7 +11,7 @@ export const searchRoutes = Router();
 
 const LIMIT = 5;
 
-const PLACE = ['city', 'province', 'latitude', 'longitude'];
+const PLACE = ['city', 'province', 'localityId', 'department', 'latitude', 'longitude'];
 
 /** The searcher's zone from ?zone=<localityId>&lat=&lng= (rounded like a saved zone), or null. */
 function zoneOf(query: Record<string, unknown>) {

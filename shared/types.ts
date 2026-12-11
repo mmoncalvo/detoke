@@ -1,6 +1,7 @@
 // Types shared by the server and the web app.
 import type { BusinessHours, DeliveryOption, PaymentMethod } from './business.js';
 import type { CustomerLocation } from './location.js';
+import type { DepartmentCode } from './uruguay.js';
 import type { Membership, MembershipPaymentMethod, MembershipPlan } from './membership.js';
 
 /** { success: true, data } or { success: false, error }; the error is shown to users, in Spanish. */
@@ -44,6 +45,9 @@ export interface Business {
   neighborhood: string | null;
   city: string | null;
   province: string | null;
+  /** Locality of the shared list (shared/uruguay.ts); city and province are its names. */
+  localityId: string | null;
+  department: DepartmentCode | null;
   postalCode: string | null;
   latitude: number | null;
   longitude: number | null;
@@ -66,7 +70,7 @@ export interface Business {
 
 export type BusinessSummary = Pick<Business, 'id' | 'name' | 'slug' | 'logo' | 'whatsapp' | 'hours' | 'deliveryOptions' | 'deliveryFee' | 'minimumOrder' | 'paymentMethods'>
   /** Where it is, to sort by nearness (older saved carts may not have it). */
-  & Partial<Pick<Business, 'city' | 'province' | 'latitude' | 'longitude'>>;
+  & Partial<Pick<Business, 'city' | 'province' | 'localityId' | 'department' | 'latitude' | 'longitude'>>;
 
 export interface Product {
   id: string;
@@ -129,7 +133,7 @@ export interface Session {
 /** A row of the admin accounts list. */
 export interface AdminAccount {
   user: User & { createdAt: string; disabledAt: string | null; disabledReason: string | null };
-  business: (Pick<Business, 'id' | 'name' | 'slug' | 'logo' | 'isActive' | 'isVerified' | 'disabledAt' | 'disabledReason'> & { category: BusinessCategory | null; membership: Membership }) | null;
+  business: (Pick<Business, 'id' | 'name' | 'slug' | 'logo' | 'isActive' | 'isVerified' | 'disabledAt' | 'disabledReason' | 'localityId'> & { category: BusinessCategory | null; membership: Membership }) | null;
   productCount: number;
   profile: { done: number; total: number; complete: boolean };
 }
