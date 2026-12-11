@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import { Column, DataType, DefaultScope, HasOne, Model, PrimaryKey, Table } from 'sequelize-typescript';
+import type { CustomerLocation } from '../../shared/location.js';
 import type { CartLine, Theme, UserRole } from '../../shared/types.js';
 import { Business } from './Business.js';
 
@@ -26,6 +27,8 @@ export class User extends Model {
   @Column(DataType.STRING) theme!: Theme | null;
   /** Whether the user wants system notifications about orders; null until they choose. Each device still needs the browser's permission. */
   @Column(DataType.BOOLEAN) notifications!: boolean | null;
+  /** The customer's zone (shared/location.ts), to show nearby businesses first; null until they choose. */
+  @Column(DataType.JSON) location!: CustomerLocation | null;
   /** Set when an admin disables a customer account: it can no longer sign in or order. */
   @Column(DataType.DATE) disabledAt!: Date | null;
   @Column(DataType.STRING) disabledReason!: string | null;

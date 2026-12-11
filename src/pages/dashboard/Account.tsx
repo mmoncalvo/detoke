@@ -1,4 +1,4 @@
-import { Camera, KeyRound, Loader2, LogOut, Trash2 } from 'lucide-react';
+import { Camera, KeyRound, Loader2, LogOut, MapPin, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -13,6 +13,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { useAuth } from '@/context/AuthContext';
+import { useCustomerLocation } from '@/context/LocationContext';
+import { locationLabel } from '@shared/location';
 import { useTheme, type Theme } from '@/context/ThemeContext';
 import { readSoundPreference, saveSoundPreference } from '@/hooks/useOrderAlerts';
 import { usePush } from '@/hooks/usePush';
@@ -208,12 +210,13 @@ export function PreferencesCard() {
   };
   const [sound, setSound] = useState(readSoundPreference);
   const push = usePush();
+  const { location, openLocationDialog } = useCustomerLocation();
   const isSeller = user?.role === 'seller';
   return (
     <Card>
       <CardHeader className="border-b">
         <CardTitle className="font-display text-lg">Preferencias</CardTitle>
-        <CardDescription>El tema se guarda en tu cuenta; el resto, en este dispositivo.</CardDescription>
+        <CardDescription>El tema y tu zona se guardan en tu cuenta; el resto, en este dispositivo.</CardDescription>
       </CardHeader>
       <CardContent className="divide-y">
         <div className="flex items-center justify-between gap-4 pb-4">
@@ -223,6 +226,17 @@ export function PreferencesCard() {
           </div>
           <ThemeToggle className="border" onChange={saveTheme} />
         </div>
+        {user?.role !== 'admin' && (
+          <div className="flex items-center justify-between gap-4 py-4 last:pb-0">
+            <div>
+              <p className="text-sm font-medium">Tu zona</p>
+              <p className="text-sm text-muted-foreground">
+                {location ? locationLabel(location) : 'Sin elegir: ves comercios de todo Uruguay.'}
+              </p>
+            </div>
+            <Button type="button" variant="outline" size="sm" className="shrink-0" onClick={openLocationDialog}><MapPin /> {location ? 'Cambiar' : 'Elegir'}</Button>
+          </div>
+        )}
         {user?.role === 'seller' && (
           <div className="flex items-center justify-between gap-4 pt-4">
             <Label htmlFor="order-sound" className="block cursor-pointer">

@@ -8,6 +8,7 @@ import { Command, CommandDialog, CommandEmpty, CommandGroup, CommandInput, Comma
 import { categoryIcon } from '@/lib/category-icons';
 import { formatPrice } from '@/lib/format';
 import { NO_AUTOFILL } from '@/components/ui/input';
+import { useCustomerLocation } from '@/context/LocationContext';
 
 // Height of the visible area, which shrinks when the phone keyboard opens (100dvh doesn't on most mobile browsers).
 function useVisibleHeight(active: boolean) {
@@ -34,6 +35,7 @@ export function SearchDialog({ open, onOpenChange }: { open: boolean; onOpenChan
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<SearchResult[]>([]);
   const visibleHeight = useVisibleHeight(open);
+  const { location } = useCustomerLocation();
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -49,10 +51,14 @@ export function SearchDialog({ open, onOpenChange }: { open: boolean; onOpenChan
   useEffect(() => {
     if (!query.trim()) return setResults([]);
     const timer = setTimeout(() => {
-      api<SearchResult[]>(`/search?q=${encodeURIComponent(query)}`).then(setResults).catch(() => setResults([]));
+      // With a zone, the server lists the nearest matches first.
+      const near = location
+        ? `&zone=${encodeURIComponent(location.localityId)}${location.latitude != null && location.longitude != null ? `&lat=${location.latitude}&lng=${location.longitude}` : ''}`
+        : '';
+      api<SearchResult[]>(`/search?q=${encodeURIComponent(query)}${near}`).then(setResults).catch(() => setResults([]));
     }, 180);
     return () => clearTimeout(timer);
-  }, [query]);
+  }, [query, location]);
 
   const go = (result: SearchResult) => {
     onOpenChange(false);

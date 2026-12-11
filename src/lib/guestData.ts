@@ -1,12 +1,13 @@
 // What a visitor kept in this browser before signing in, set aside so it comes back when they sign out.
 import { CUSTOMER_KEY } from './customer.js';
+import { LOCATION_KEY } from './location.js';
 import { RECENT_ORDERS_KEY } from './recentOrders.js';
 
 export const CART_KEY = 'detoke.cart';
 export const GUEST_DATA_KEY = 'detoke.guestData';
-const GUEST_KEYS = [CART_KEY, RECENT_ORDERS_KEY, CUSTOMER_KEY];
+const GUEST_KEYS = [CART_KEY, RECENT_ORDERS_KEY, CUSTOMER_KEY, LOCATION_KEY];
 
-/** Copies the visitor's cart, orders and checkout details aside. The account still gets them as before. */
+/** Copies the visitor's cart, orders, checkout details and zone aside. The account still gets them as before. */
 export function saveGuestData() {
   try {
     const saved = Object.fromEntries(GUEST_KEYS.map((key) => [key, localStorage.getItem(key)]));

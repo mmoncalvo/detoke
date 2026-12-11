@@ -22,4 +22,11 @@ describe('guest data', () => {
     expect(store.has(GUEST_DATA_KEY)).toBe(false);
     expect(takeGuestData()).toBeNull();
   });
+
+  it('keeps the visitor zone aside too', () => {
+    store.set('detoke.location', '{"localityId":"soriano-dolores"}');
+    saveGuestData();
+    store.set('detoke.location', '{"localityId":"montevideo-montevideo"}');
+    expect(takeGuestData()?.['detoke.location']).toBe('{"localityId":"soriano-dolores"}');
+  });
 });

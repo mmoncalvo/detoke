@@ -1,5 +1,5 @@
-import { PackageSearch, Search, SearchX, X } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { MapPin, PackageSearch, Search, SearchX, X } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import type { Business, BusinessCategory, Product, ProductCategory } from '@shared/types';
 import { BusinessCard, BusinessCardSkeleton } from '@/components/business/BusinessCard';
@@ -15,6 +15,8 @@ import { useFetch } from '@/hooks/useFetch';
 import { useTitle } from '@/hooks/useTitle';
 import { categoryIcon } from '@/lib/category-icons';
 import { ScrollRow } from '@/components/common/ScrollRow';
+import { useCustomerLocation, useLocationPrompt } from '@/context/LocationContext';
+import { sortByLocation } from '@shared/location';
 
 const PAGE_SIZE = 20;
 
@@ -30,8 +32,28 @@ function Chip({ active, children, onClick }: { active: boolean; children: React.
   );
 }
 
+/** The results, with the ones from other cities (after nearCount) under their own heading. Without a zone, one grid. */
+function ByNearness<T>({ items, nearCount, locality, className, children }: { items: T[]; nearCount: number; locality?: string; className: string; children: (item: T) => ReactNode }) {
+  const near = items.slice(0, nearCount);
+  const far = items.slice(nearCount);
+  if (!locality || far.length === 0) return <div className={className}>{items.map(children)}</div>;
+  return (
+    <>
+      {near.length > 0 && <div className={className}>{near.map(children)}</div>}
+      <div className={near.length > 0 ? 'mt-10' : ''}>
+        <h2 className="text-lg font-semibold">Otras ciudades</h2>
+        <p className="mb-4 text-sm text-muted-foreground">
+          {near.length > 0 ? 'Más lejos de tu zona, ordenados por distancia.' : `No encontramos resultados cerca de ${locality}. Te mostramos los de otras ciudades, del más cercano al más lejano.`}
+        </p>
+        <div className={className}>{far.map(children)}</div>
+      </div>
+    </>
+  );
+}
+
 export default function Explore() {
   useTitle('Explorar');
+  useLocationPrompt();
   const [params, setParams] = useSearchParams();
   const tab = params.get('tab') === 'products' ? 'products' : 'businesses';
   const category = params.get('category') ?? '';
@@ -92,6 +114,12 @@ export default function Explore() {
 
   const businesses = useFetch<Business[]>(tab === 'businesses' ? `/businesses?${query}` : null);
   const products = useFetch<Product[]>(tab === 'products' ? `/products?${query}` : null);
+
+  // With a zone: its businesses first, nearest next, and the rest under "Otras ciudades".
+  const { location, openLocationDialog } = useCustomerLocation();
+  const sortedBusinesses = useMemo(() => sortByLocation(businesses.data ?? [], location, (b) => b), [businesses.data, location]);
+  const sortedProducts = useMemo(() => sortByLocation(products.data ?? [], location, (p) => p.business), [products.data, location]);
+  const nearCount = tab === 'businesses' ? sortedBusinesses.nearCount : sortedProducts.nearCount;
 
   const results = tab === 'businesses' ? businesses : products;
   const count = results.data?.length ?? 0;
@@ -169,8 +197,13 @@ export default function Explore() {
       </ScrollRow>
 
       <div className="mt-4 flex h-8 items-center justify-between">
-        <p className="text-sm text-muted-foreground" aria-live="polite">
+        <p className="flex min-w-0 items-center gap-1 text-sm text-muted-foreground" aria-live="polite">
           {!results.loading && !results.error && `${count} ${tab === 'businesses' ? (count === 1 ? 'negocio' : 'negocios') : count === 1 ? 'producto' : 'productos'}`}
+          {location && (
+            <button type="button" onClick={openLocationDialog} className="inline-flex min-w-0 cursor-pointer items-center gap-1 transition-colors hover:text-foreground" title="Cambiar tu zona">
+              <span aria-hidden>·</span> <MapPin className="size-3.5 shrink-0" /> <span className="truncate">cerca de {location.locality}</span>
+            </button>
+          )}
         </p>
         {hasFilters && <Button variant="ghost" size="sm" onClick={clear}><X /> Limpiar filtros</Button>}
       </div>
@@ -188,11 +221,13 @@ export default function Explore() {
             action={hasFilters && <Button variant="outline" onClick={clear}>Limpiar filtros</Button>}
           />
         ) : tab === 'businesses' ? (
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">{businesses.data?.slice(0, visible).map((b) => <BusinessCard key={b.id} business={b} />)}</div>
+          <ByNearness items={sortedBusinesses.items.slice(0, visible)} nearCount={nearCount} locality={location?.locality} className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            {(b) => <BusinessCard key={b.id} business={b} />}
+          </ByNearness>
         ) : (
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-6">
-            {products.data?.slice(0, visible).map((p) => p.business && <ProductCard key={p.id} product={p} business={p.business} showBusiness onOpen={() => setSelected(p)} />)}
-          </div>
+          <ByNearness items={sortedProducts.items.slice(0, visible)} nearCount={nearCount} locality={location?.locality} className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-6">
+            {(p) => p.business && <ProductCard key={p.id} product={p} business={p.business} showBusiness onOpen={() => setSelected(p)} />}
+          </ByNearness>
         )}
         {count > visible && <div className="mt-8 text-center"><Button variant="outline" onClick={() => setVisible((n) => n + PAGE_SIZE)}>Ver más</Button></div>}
       </div>

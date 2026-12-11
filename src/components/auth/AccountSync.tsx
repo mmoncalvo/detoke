@@ -6,6 +6,8 @@ import { useAuth } from '@/context/AuthContext';
 import { useCart, type CartItem } from '@/context/CartContext';
 import { readCustomer, writeCustomer, CUSTOMER_KEY, type CustomerDetails } from '@/lib/customer';
 import { CART_KEY, takeGuestData } from '@/lib/guestData';
+import { LOCATION_KEY, readLocation, writeLocation } from '@/lib/location';
+import type { CustomerLocation } from '@shared/location';
 import { addRecentOrder, readRecentOrders, toRecentOrder, writeRecentOrders, RECENT_ORDERS_KEY, type RecentOrder } from '@/lib/recentOrders';
 
 const CHECKOUT_SENT_KEY = 'detoke.checkoutSent';
@@ -27,7 +29,7 @@ const toLines = (items: CartItem[]): CartLine[] => items.map((item) => ({ produc
 /**
  * What a visitor kept in this browser becomes theirs when they sign in or create an account:
  * the orders they placed are attached to the account, the cart is merged with the saved one, and the
- * checkout details fill the profile's blanks. From then on the cart is saved in the account.
+ * checkout details fill the profile's blanks, and the zone goes to the account if it has none. From then on the cart is saved in the account.
  * Signing out clears the account's data from the browser, so a shared device does not mix accounts,
  * and gives back what the visitor had before signing in (see guestData).
  */
@@ -65,6 +67,15 @@ export function AccountSync() {
           setUser(await api<User>('/auth/me', { method: 'PATCH', body: { name: buyer.name, email: buyer.email, ...patch } }));
         }
         writeCustomer({ name: local.name || buyer.name, phone: patch.phone ?? '', address: patch.address ?? '' });
+
+        // The account's zone wins; an account without one takes the zone chosen in this browser.
+        const localLocation = readLocation();
+        if (buyer.location) writeLocation(buyer.location);
+        else if (localLocation) {
+          const { localityId, latitude, longitude, source } = localLocation;
+          const saved = await api<User>('/auth/me/location', { method: 'PUT', body: { location: { localityId, latitude, longitude, source } } }).catch(() => null);
+          if (saved) setUser(saved);
+        }
       } catch {
         /* the next sign-in tries again */
         syncedFor.current = null;
@@ -103,6 +114,7 @@ export function AccountSync() {
       }
       const customer = parse<CustomerDetails | null>(CUSTOMER_KEY, null);
       if (customer) writeCustomer(customer);
+      writeLocation(parse<CustomerLocation | null>(LOCATION_KEY, null));
       syncedFor.current = null;
     }
     previousUser.current = user;

@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import bcrypt from 'bcryptjs';
-import { cartSchema, notificationsSchema, themeSchema, customerRegisterSchema, loginSchema, passwordChangeSchema, profileSchema, registerSchema } from '../../shared/schemas.js';
+import { cartSchema, locationSchema, notificationsSchema, themeSchema, customerRegisterSchema, loginSchema, passwordChangeSchema, profileSchema, registerSchema } from '../../shared/schemas.js';
 import { config } from '../config.js';
 import { sequelize } from '../db.js';
 import { asyncHandler, HttpError } from '../middleware/errorHandler.js';
@@ -12,6 +12,7 @@ import { saveImage, upload } from '../services/upload.js';
 import { uniqueSlug } from '../services/slug.js';
 import { ownerBusinessJson, publicBusinessWhere } from '../services/membership.js';
 import { trialPaidUntil } from '../../shared/membership.js';
+import { toCustomerLocation } from '../../shared/location.js';
 import { z } from 'zod';
 import { readVerificationToken, sendVerificationEmail } from '../services/mail.js';
 
@@ -19,7 +20,7 @@ export const authRoutes = Router();
 
 export const DISABLED_ACCOUNT = 'Tu cuenta fue deshabilitada por el equipo de Detoke. Escribinos desde Contacto si querés revisarlo.';
 
-export const userData = (user: User) => ({ id: user.id, email: user.email, emailVerified: !!user.emailVerifiedAt, name: user.name, phone: user.phone, address: user.address ?? null, role: user.role, avatarUrl: user.avatarUrl ?? null, theme: user.theme ?? null, notifications: user.notifications ?? null });
+export const userData = (user: User) => ({ id: user.id, email: user.email, emailVerified: !!user.emailVerifiedAt, name: user.name, phone: user.phone, address: user.address ?? null, role: user.role, avatarUrl: user.avatarUrl ?? null, theme: user.theme ?? null, notifications: user.notifications ?? null, location: user.location ?? null });
 export const businessOf = async (user: User) => ownerBusinessJson(await Business.findOne({ where: { ownerId: user.id }, include: [BusinessCategory] }));
 
 const registerLimit = rateLimit({ windowMs: 60 * 60 * 1000, max: config.registerRateLimit, message: 'Creaste varias cuentas seguidas, probá de nuevo más tarde' });
@@ -171,6 +172,15 @@ authRoutes.put('/me/notifications', requireAuth, asyncHandler(async (req, res) =
   const user = currentUser(req);
   if (req.impersonation) throw new HttpError(403, 'Esta preferencia solo la puede cambiar la persona dueña de la cuenta');
   await user.update({ notifications: enabled });
+  ok(res, userData(user));
+}));
+
+// Protected: the customer's zone (the location prompt, the navbar or Mi cuenta); null clears it
+authRoutes.put('/me/location', requireAuth, asyncHandler(async (req, res) => {
+  const { location } = locationSchema.parse(req.body);
+  const user = currentUser(req);
+  if (req.impersonation) throw new HttpError(403, 'Esta preferencia solo la puede cambiar la persona dueña de la cuenta');
+  await user.update({ location: location ? toCustomerLocation(location) : null });
   ok(res, userData(user));
 }));
 

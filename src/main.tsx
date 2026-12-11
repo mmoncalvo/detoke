@@ -7,6 +7,7 @@ import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { AuthProvider } from '@/context/AuthContext';
 import { CartProvider } from '@/context/CartContext';
+import { LocationProvider } from '@/context/LocationContext';
 import { ThemeProvider } from '@/context/ThemeContext';
 import './index.css';
 
@@ -16,10 +17,12 @@ createRoot(document.getElementById('root')!).render(
       <BrowserRouter>
         <AuthProvider>
           <CartProvider>
-            <TooltipProvider>
-              <ErrorBoundary><App /></ErrorBoundary>
-              <Toaster position="top-center" richColors />
-            </TooltipProvider>
+            <LocationProvider>
+              <TooltipProvider>
+                <ErrorBoundary><App /></ErrorBoundary>
+                <Toaster position="top-center" richColors />
+              </TooltipProvider>
+            </LocationProvider>
           </CartProvider>
         </AuthProvider>
       </BrowserRouter>

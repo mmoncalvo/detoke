@@ -1,5 +1,6 @@
 // Types shared by the server and the web app.
 import type { BusinessHours, DeliveryOption, PaymentMethod } from './business.js';
+import type { CustomerLocation } from './location.js';
 import type { Membership, MembershipPaymentMethod, MembershipPlan } from './membership.js';
 
 /** { success: true, data } or { success: false, error }; the error is shown to users, in Spanish. */
@@ -63,7 +64,9 @@ export interface Business {
   products?: Product[];
 }
 
-export type BusinessSummary = Pick<Business, 'id' | 'name' | 'slug' | 'logo' | 'whatsapp' | 'hours' | 'deliveryOptions' | 'deliveryFee' | 'minimumOrder' | 'paymentMethods'>;
+export type BusinessSummary = Pick<Business, 'id' | 'name' | 'slug' | 'logo' | 'whatsapp' | 'hours' | 'deliveryOptions' | 'deliveryFee' | 'minimumOrder' | 'paymentMethods'>
+  /** Where it is, to sort by nearness (older saved carts may not have it). */
+  & Partial<Pick<Business, 'city' | 'province' | 'latitude' | 'longitude'>>;
 
 export interface Product {
   id: string;
@@ -109,6 +112,8 @@ export interface User {
   theme?: Theme | null;
   /** Wants system notifications about orders; null until the user chooses. */
   notifications?: boolean | null;
+  /** The zone chosen in the location prompt or in Mi cuenta; null until the user picks one. */
+  location?: CustomerLocation | null;
 }
 
 export type Impersonator = Pick<User, 'id' | 'name' | 'email'>;

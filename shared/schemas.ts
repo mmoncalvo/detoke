@@ -5,6 +5,7 @@ import { CONTACT_REASONS, CONTACT_STATUSES } from './contact.js';
 import { isDate, MEMBERSHIP_PAYMENT_METHODS, MEMBERSHIP_PLANS } from './membership.js';
 import { ORDER_STATUSES } from './orders.js';
 import { DAYS, DELIVERY_OPTIONS, normalizeWhatsapp, PAYMENT_METHODS, type BusinessHours } from './business.js';
+import { distanceKm, findLocality, MAX_DEVICE_DISTANCE_KM } from './location.js';
 
 const required = (label: string, max = 120) => z.string({ error: `Completá ${label}` }).trim().min(1, `Completá ${label}`).max(max, `Máximo ${max} caracteres`);
 
@@ -95,6 +96,22 @@ export const cartSchema = z.object({
 /** The color mode a user saves in Mi cuenta. */
 export const notificationsSchema = z.object({ enabled: z.boolean() });
 export const themeSchema = z.object({ theme: z.enum(['light', 'dark'], { message: 'Elegí modo claro u oscuro' }) });
+
+/** The customer's zone (shared/location.ts), or null to see all of Uruguay. A device position must be near the locality. */
+export const locationSchema = z.object({
+  location: z.object({
+    localityId: z.string().refine((id) => !!findLocality(id), 'Elegí una localidad de la lista'),
+    latitude: z.number().min(-90).max(90).nullable(),
+    longitude: z.number().min(-180).max(180).nullable(),
+    source: z.enum(['device', 'list'], { message: 'Ubicación inválida' }),
+  })
+    .refine((l) => (l.latitude == null) === (l.longitude == null), 'Ubicación inválida')
+    .refine((l) => {
+      const locality = findLocality(l.localityId);
+      return l.latitude == null || !locality || distanceKm(locality, { latitude: l.latitude, longitude: l.longitude! }) <= MAX_DEVICE_DISTANCE_KM;
+    }, 'Tu ubicación no coincide con esa localidad')
+    .nullable(),
+});
 
 /** Order codes saved in this browser, to attach them to the account. */
 /** A browser's push subscription (PushSubscription.toJSON()), and optionally an order to follow by code. */

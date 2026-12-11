@@ -16,6 +16,8 @@ import { categoryIcon } from '@/lib/category-icons';
 import { Awning } from '@/components/common/Awning';
 import { NO_AUTOFILL } from '@/components/ui/input';
 import { HeroCollage } from '@/components/home/HeroCollage';
+import { useCustomerLocation, useLocationPrompt } from '@/context/LocationContext';
+import { sortByLocation } from '@shared/location';
 
 function SectionHeader({ title, subtitle, to }: { title: string; subtitle?: string; to: string }) {
   return (
@@ -34,6 +36,7 @@ const PHOTO = 'absolute rounded-2xl border-[5px] border-[#FBF7EE] object-cover s
 
 export default function Home() {
   useTitle();
+  useLocationPrompt();
   const navigate = useNavigate();
   const [query, setQuery] = useState('');
   const categories = useFetch<BusinessCategory[]>('/business-categories');
@@ -41,11 +44,16 @@ export default function Home() {
   const products = useFetch<Product[]>('/products?featured=true');
   const [selected, setSelected] = useState<Product | null>(null);
 
-  const { list, anyOpen } = useMemo(() => {
-    const all = businesses.data ?? [];
+  const { location } = useCustomerLocation();
+
+  const { list, anyOpen, nearby } = useMemo(() => {
+    // With a zone, the businesses around it (if there are a few), nearest first.
+    const ranked = sortByLocation(businesses.data ?? [], location, (b) => b);
+    const nearby = !!location && ranked.nearCount >= 3;
+    const all = nearby ? ranked.items.slice(0, ranked.nearCount) : ranked.items;
     const open = all.filter((b) => openStatus(b.hours).isOpen);
-    return { list: (open.length >= 3 ? open : all).slice(0, 8), anyOpen: open.length >= 3 };
-  }, [businesses.data]);
+    return { list: (open.length >= 3 ? open : all).slice(0, 8), anyOpen: open.length >= 3, nearby };
+  }, [businesses.data, location]);
 
   const featured = useMemo(() => {
     // Random pick on every load, one product per business and per photo, so the shelf does not repeat itself.
@@ -56,8 +64,9 @@ export default function Home() {
       const j = Math.floor(Math.random() * (i + 1));
       [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
     }
-    return shuffled.filter((p) => !seen.has(p.businessId) && isNew(p.images[0] ?? p.id) && isNew(p.businessId)).slice(0, 12);
-  }, [products.data]);
+    // With a zone: its own businesses first (still at random), then the nearest ones fill the shelf.
+    return sortByLocation(shuffled, location, (p) => p.business).items.filter((p) => !seen.has(p.businessId) && isNew(p.images[0] ?? p.id) && isNew(p.businessId)).slice(0, 12);
+  }, [products.data, location]);
 
   return (
     <>
@@ -129,7 +138,7 @@ export default function Home() {
         </ScrollRow>
 
         <section>
-          <SectionHeader title={anyOpen ? 'Abierto ahora' : 'Negocios del barrio'} subtitle={anyOpen ? 'Comercios que te atienden en este momento.' : 'A esta hora casi todos descansan, pero podés mirar sus catálogos.'} to={anyOpen ? '/explorar?open=true' : '/explorar'} />
+          <SectionHeader title={anyOpen ? `Abierto ahora${nearby ? ' cerca tuyo' : ''}` : nearby ? 'Negocios cerca tuyo' : 'Negocios del barrio'} subtitle={anyOpen ? 'Comercios que te atienden en este momento.' : 'A esta hora casi todos descansan, pero podés mirar sus catálogos.'} to={anyOpen ? '/explorar?open=true' : '/explorar'} />
           {businesses.error ? <ErrorState message={businesses.error} onRetry={businesses.reload} /> : (
             <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
               {businesses.loading ? Array.from({ length: 8 }, (_, i) => <BusinessCardSkeleton key={i} />) : list.map((b) => <BusinessCard key={b.id} business={b} />)}
@@ -138,7 +147,7 @@ export default function Home() {
         </section>
 
         <section>
-          <SectionHeader title="Lo más pedido" subtitle="Una selección de los destacados de cada comercio." to="/explorar?tab=products" />
+          <SectionHeader title="Lo más pedido" subtitle={location ? `Destacados de los comercios de ${location.locality} y alrededores.` : 'Una selección de los destacados de cada comercio.'} to="/explorar?tab=products" />
           {products.error ? <ErrorState message={products.error} onRetry={products.reload} /> : (
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-6">
               {products.loading ? Array.from({ length: 6 }, (_, i) => <ProductCardSkeleton key={i} />) : featured.map((p) => p.business && <ProductCard key={p.id} product={p} business={p.business} showBusiness onOpen={() => setSelected(p)} />)}
