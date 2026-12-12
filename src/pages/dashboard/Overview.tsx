@@ -1,5 +1,5 @@
 import { CalendarClock, Check, MapPin, ChevronRight, Copy, EyeOff, Images, Package, Share2, Star } from 'lucide-react';
-import { useMemo } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 import { membershipMessage } from '@shared/membership';
@@ -15,6 +15,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/context/AuthContext';
 import { useFetch } from '@/hooks/useFetch';
 import { useMembershipToday } from '@/hooks/useMembershipToday';
+import { useRoom, useSocketEvent } from '@/hooks/useRealtime';
 import { useTitle } from '@/hooks/useTitle';
 import { formatPrice } from '@/lib/format';
 
@@ -30,16 +31,42 @@ function Stat({ icon: Icon, label, value }: { icon: typeof Package; label: strin
   );
 }
 
+function startOfToday() {
+  const start = new Date();
+  start.setHours(0, 0, 0, 0);
+  return start.toISOString();
+}
+
 export default function Overview() {
   useTitle('Resumen');
   const { business } = useAuth();
   const { data: products, error, loading, reload } = useFetch<Product[]>('/products/mine');
-  const today = useMemo(() => {
-    const start = new Date();
-    start.setHours(0, 0, 0, 0);
-    return start.toISOString();
-  }, []);
+  const [today, setToday] = useState(startOfToday);
   const orders = useFetch<Order[]>(`/orders/mine?since=${encodeURIComponent(today)}`);
+  const { setData: setOrders, reload: reloadOrders } = orders;
+
+  // Live like the Orders page: new orders and status changes arrive through the socket.
+  const upsert = useCallback((order: Order) => {
+    if (order.businessId !== business?.id) return;
+    setOrders((current) => {
+      const list = current ?? [];
+      return list.some((o) => o.id === order.id) ? list.map((o) => (o.id === order.id ? order : o)) : [order, ...list];
+    });
+  }, [business?.id, setOrders]);
+  useSocketEvent('order:created', upsert);
+  useSocketEvent('order:updated', upsert);
+  // After a reconnection, or back to the tab (maybe on another day), fetch again in case something was missed.
+  const resync = useCallback(() => {
+    const start = startOfToday();
+    if (start !== today) setToday(start);
+    else reloadOrders();
+  }, [today, reloadOrders]);
+  useRoom('business', business?.id, resync);
+  useEffect(() => {
+    const onVisible = () => document.visibilityState === 'visible' && resync();
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
+  }, [resync]);
   const membership = useMembershipToday(business?.membership);
   if (!business) return null;
 
