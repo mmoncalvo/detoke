@@ -6,6 +6,7 @@ import { BusinessCard, BusinessCardSkeleton } from '@/components/business/Busine
 import { EmptyState, ErrorState } from '@/components/common/States';
 import { ProductCard, ProductCardSkeleton } from '@/components/product/ProductCard';
 import { ProductDialog } from '@/components/product/ProductDialog';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -32,19 +33,45 @@ function Chip({ active, children, onClick }: { active: boolean; children: React.
   );
 }
 
-/** The results, with the ones from other cities (after nearCount) under their own heading. Without a zone, one grid. */
-function ByNearness<T>({ items, nearCount, locality, className, children }: { items: T[]; nearCount: number; locality?: string; className: string; children: (item: T) => ReactNode }) {
+/** The customer's zone in the results header; opens the zone picker. */
+function ZoneButton({ locality, onClick }: { locality: string; onClick: () => void }) {
+  return (
+    <button type="button" onClick={onClick} className="inline-flex cursor-pointer items-baseline gap-1 align-baseline font-medium text-foreground/80 transition-colors hover:text-foreground" title="Cambiar tu zona">
+      <MapPin className="size-3.5 shrink-0 self-center" />{locality}
+    </button>
+  );
+}
+
+/**
+ * The results with a zone: nearby ones first and the ones from other cities (after nearCount) under their own
+ * heading. When nothing is nearby, all of them are from other cities, so a notice replaces the heading.
+ * Without a zone, one grid.
+ */
+function ByNearness<T>({ items, nearCount, locality, notice, className, children }: { items: T[]; nearCount: number; locality?: string; notice: string; className: string; children: (item: T) => ReactNode }) {
+  const { openLocationDialog } = useCustomerLocation();
   const near = items.slice(0, nearCount);
   const far = items.slice(nearCount);
   if (!locality || far.length === 0) return <div className={className}>{items.map(children)}</div>;
+  if (near.length === 0) {
+    return (
+      <>
+        <Alert className="mb-5 items-center [&>svg]:translate-y-0">
+          <MapPin />
+          <AlertDescription className="flex flex-col gap-3 text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
+            <span>{notice}</span>
+            <Button variant="outline" size="sm" className="shrink-0 cursor-pointer" onClick={openLocationDialog}>Cambiar zona</Button>
+          </AlertDescription>
+        </Alert>
+        <div className={className}>{far.map(children)}</div>
+      </>
+    );
+  }
   return (
     <>
-      {near.length > 0 && <div className={className}>{near.map(children)}</div>}
-      <div className={near.length > 0 ? 'mt-10' : ''}>
+      <div className={className}>{near.map(children)}</div>
+      <div className="mt-10">
         <h2 className="text-lg font-semibold">Otras ciudades</h2>
-        <p className="mb-4 text-sm text-muted-foreground">
-          {near.length > 0 ? 'Más lejos de tu zona, ordenados por distancia.' : `No encontramos resultados cerca de ${locality}. Te mostramos los de otras ciudades, del más cercano al más lejano.`}
-        </p>
+        <p className="mb-4 text-sm text-muted-foreground">Más lejos de tu zona, ordenados por distancia.</p>
         <div className={className}>{far.map(children)}</div>
       </div>
     </>
@@ -123,10 +150,16 @@ export default function Explore() {
 
   const results = tab === 'businesses' ? businesses : products;
   const count = results.data?.length ?? 0;
+  const noun = (n: number) => (tab === 'businesses' ? (n === 1 ? 'negocio' : 'negocios') : n === 1 ? 'producto' : 'productos');
   // Tapping the active category chip clears it, falling back to "Todos".
   const toggleCategory = (slug: string) => update({ category: category === slug ? null : slug });
 
   const hasFilters = !!(search || category || (tab === 'businesses' ? open || delivery : sale));
+  const farCount = count - nearCount;
+  // Shown above the list when nothing matches in the customer's zone and everything comes from other cities.
+  const farNotice = location
+    ? `${hasFilters ? `No encontramos resultados en ${location.locality} con esos filtros` : `Todavía no hay ${tab === 'businesses' ? 'negocios' : 'productos'} en ${location.locality}`}. Te mostramos los de otras ciudades, del más cercano al más lejano.`
+    : '';
   const clear = () => {
     setText('');
     setParams(tab === 'products' ? { tab } : {}, { replace: true });
@@ -197,12 +230,12 @@ export default function Explore() {
       </ScrollRow>
 
       <div className="mt-4 flex h-8 items-center justify-between">
-        <p className="flex min-w-0 items-center gap-1 text-sm text-muted-foreground" aria-live="polite">
-          {!results.loading && !results.error && `${count} ${tab === 'businesses' ? (count === 1 ? 'negocio' : 'negocios') : count === 1 ? 'producto' : 'productos'}`}
-          {location && (
-            <button type="button" onClick={openLocationDialog} className="inline-flex min-w-0 cursor-pointer items-center gap-1 transition-colors hover:text-foreground" title="Cambiar tu zona">
-              <span aria-hidden>·</span> <MapPin className="size-3.5 shrink-0" /> <span className="truncate">cerca de {location.locality}</span>
-            </button>
+        <p className="min-w-0 text-sm text-muted-foreground" aria-live="polite">
+          {!results.loading && !results.error && (
+            !location ? `${count} ${noun(count)}`
+              : nearCount > 0 ? <>{nearCount} {noun(nearCount)} cerca de <ZoneButton locality={location.locality} onClick={openLocationDialog} />{farCount > 0 && <> <span aria-hidden>·</span> {farCount} de otras ciudades</>}</>
+                : count > 0 ? <>{tab === 'businesses' ? 'Ningún negocio' : 'Ningún producto'} en <ZoneButton locality={location.locality} onClick={openLocationDialog} /> todavía <span aria-hidden>·</span> {count} de otras ciudades</>
+                  : <>0 {noun(0)} cerca de <ZoneButton locality={location.locality} onClick={openLocationDialog} /></>
           )}
         </p>
         {hasFilters && <Button variant="ghost" size="sm" onClick={clear}><X /> Limpiar filtros</Button>}
@@ -221,11 +254,11 @@ export default function Explore() {
             action={hasFilters && <Button variant="outline" onClick={clear}>Limpiar filtros</Button>}
           />
         ) : tab === 'businesses' ? (
-          <ByNearness items={sortedBusinesses.items.slice(0, visible)} nearCount={nearCount} locality={location?.locality} className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          <ByNearness items={sortedBusinesses.items.slice(0, visible)} nearCount={nearCount} locality={location?.locality} notice={farNotice} className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {(b) => <BusinessCard key={b.id} business={b} />}
           </ByNearness>
         ) : (
-          <ByNearness items={sortedProducts.items.slice(0, visible)} nearCount={nearCount} locality={location?.locality} className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-6">
+          <ByNearness items={sortedProducts.items.slice(0, visible)} nearCount={nearCount} locality={location?.locality} notice={farNotice} className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-6">
             {(p) => p.business && <ProductCard key={p.id} product={p} business={p.business} showBusiness onOpen={() => setSelected(p)} />}
           </ByNearness>
         )}
