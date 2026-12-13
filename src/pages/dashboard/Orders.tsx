@@ -8,6 +8,7 @@ import { OrderActions } from '@/components/orders/OrderActions';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Separator } from '@/components/ui/separator';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAuth } from '@/context/AuthContext';
@@ -92,6 +93,9 @@ export default function Orders() {
   // The tabs do not hide orders: the others stay in place, dimmed, so the whole period is always in view.
   const matches = (order: Order) => status === ALL || order.status === status;
   const all = orders ?? [];
+  // The chosen tab goes first; the rest of the period follows, dimmed. New orders lead the list, since they wait for an answer.
+  const shown = all.filter(matches).sort((a, b) => Number(b.status === 'pending') - Number(a.status === 'pending'));
+  const others = all.filter((order) => !matches(order));
 
   // Every change arrives through here: our own clicks and the socket events.
   const upsert = useCallback((order: Order) => {
@@ -139,8 +143,21 @@ export default function Orders() {
         <EmptyState icon={Inbox} title="Todavía no hay pedidos en este período" description="Cuando un cliente te haga un pedido, aparece acá al instante." />
       ) : (
         <>
-          {counts[status] === 0 && <p className="text-sm text-muted-foreground">{status === 'pending' ? 'No hay pedidos nuevos.' : 'No hay pedidos en esta vista.'} Abajo están los demás del período, atenuados.</p>}
-          <div className="grid gap-3 lg:grid-cols-2">{all.map((order) => <OrderCard key={order.id} order={order} onChange={upsert} dimmed={!matches(order)} />)}</div>
+          {shown.length === 0 ? (
+            <p className="text-sm text-muted-foreground">{status === 'pending' ? 'No hay pedidos nuevos.' : 'No hay pedidos en esta vista.'}</p>
+          ) : (
+            <div className="grid gap-3 lg:grid-cols-2">{shown.map((order) => <OrderCard key={order.id} order={order} onChange={upsert} />)}</div>
+          )}
+          {others.length > 0 && (
+            <>
+              <div className="flex items-center gap-3 pt-2 text-xs text-muted-foreground">
+                <Separator className="flex-1" />
+                <span className="shrink-0">Otros pedidos del período ({others.length})</span>
+                <Separator className="flex-1" />
+              </div>
+              <div className="grid gap-3 lg:grid-cols-2">{others.map((order) => <OrderCard key={order.id} order={order} onChange={upsert} dimmed />)}</div>
+            </>
+          )}
         </>
       )}
     </div>
