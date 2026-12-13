@@ -11,6 +11,7 @@ import { ProductCard, ProductCardSkeleton } from '@/components/product/ProductCa
 import { ProductDialog } from '@/components/product/ProductDialog';
 import { Button } from '@/components/ui/button';
 import { useFetch } from '@/hooks/useFetch';
+import { shuffle } from '@/lib/shuffle';
 import { useTitle } from '@/hooks/useTitle';
 import { categoryIcon } from '@/lib/category-icons';
 import { Awning } from '@/components/common/Awning';
@@ -59,11 +60,7 @@ export default function Home() {
     // Random pick on every load, one product per business and per photo, so the shelf does not repeat itself.
     const seen = new Set<string>();
     const isNew = (key: string) => !seen.has(key) && !!seen.add(key);
-    const shuffled = [...(products.data ?? [])];
-    for (let i = shuffled.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
-    }
+    const shuffled = shuffle(products.data ?? []);
     // With a zone: its own businesses first (still at random), then the nearest ones fill the shelf.
     return sortByLocation(shuffled, location, (p) => p.business).items.filter((p) => !seen.has(p.businessId) && isNew(p.images[0] ?? p.id) && isNew(p.businessId)).slice(0, 12);
   }, [products.data, location]);

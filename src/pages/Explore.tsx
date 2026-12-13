@@ -13,6 +13,7 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useFetch } from '@/hooks/useFetch';
+import { shuffle } from '@/lib/shuffle';
 import { useTitle } from '@/hooks/useTitle';
 import { categoryIcon } from '@/lib/category-icons';
 import { ScrollRow } from '@/components/common/ScrollRow';
@@ -144,8 +145,11 @@ export default function Explore() {
 
   // With a zone: its businesses first, nearest next, and the rest under "Otras ciudades".
   const { location, openLocationDialog } = useCustomerLocation();
-  const sortedBusinesses = useMemo(() => sortByLocation(businesses.data ?? [], location, (b) => b), [businesses.data, location]);
-  const sortedProducts = useMemo(() => sortByLocation(products.data ?? [], location, (p) => p.business), [products.data, location]);
+  // Random order on every load (stable while browsing the same results); a zone still puts its own first.
+  const shuffledBusinesses = useMemo(() => shuffle(businesses.data ?? []), [businesses.data]);
+  const shuffledProducts = useMemo(() => shuffle(products.data ?? []), [products.data]);
+  const sortedBusinesses = useMemo(() => sortByLocation(shuffledBusinesses, location, (b) => b), [shuffledBusinesses, location]);
+  const sortedProducts = useMemo(() => sortByLocation(shuffledProducts, location, (p) => p.business), [shuffledProducts, location]);
   const nearCount = tab === 'businesses' ? sortedBusinesses.nearCount : sortedProducts.nearCount;
 
   const results = tab === 'businesses' ? businesses : products;
