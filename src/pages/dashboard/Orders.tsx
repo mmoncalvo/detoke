@@ -40,6 +40,12 @@ const EMPTY_TAB_LABELS: Record<OrderStatus, string> = {
   cancelled: 'cancelados',
 };
 
+/** Tabs whose count stands out while it has orders: new ones in mustard, confirmed ones in the brand green. */
+const COUNT_TONES: Partial<Record<OrderStatus | typeof ALL, string>> = {
+  pending: 'bg-mustard text-[oklch(0.25_0.04_80)]',
+  confirmed: 'bg-primary text-primary-foreground',
+};
+
 const PERIODS: Record<string, { label: string; phrase: string; days: number | null }> = {
   today: { label: 'Hoy', phrase: ' hoy', days: 0 },
   week: { label: 'Últimos 7 días', phrase: ' en los últimos 7 días', days: 7 },
@@ -144,7 +150,7 @@ export default function Orders() {
             {TABS.map((value) => (
               <TabsTrigger key={value} value={value} className="gap-1.5">
                 {TAB_LABELS[value]}
-                <span className={`rounded-full px-1.5 text-[11px] tabular-nums ${value === 'pending' && counts.pending ? 'bg-mustard text-[oklch(0.25_0.04_80)]' : 'bg-secondary text-muted-foreground'}`}>{counts[value] ?? 0}</span>
+                <span className={`rounded-full px-1.5 text-[11px] tabular-nums ${(counts[value] && COUNT_TONES[value]) || 'bg-secondary text-muted-foreground'}`}>{counts[value] ?? 0}</span>
               </TabsTrigger>
             ))}
           </TabsList>
