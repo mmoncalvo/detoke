@@ -7,6 +7,7 @@ import type { z } from 'zod';
 import { productSchema } from '@shared/schemas';
 import type { Product, ProductCategory } from '@shared/types';
 import { api } from '@/api';
+import { GalleryLightbox } from '@/components/business/GalleryLightbox';
 import { SelectField, TextAreaField, TextField } from '@/components/common/FormFields';
 import { SafeImage } from '@/components/common/SafeImage';
 import { Button } from '@/components/ui/button';
@@ -37,10 +38,12 @@ export function ProductFormSheet({ open, product, categories, onClose, onSaved }
   const form = useForm<Input, unknown, Output>({ resolver: zodResolver(productSchema), defaultValues: EMPTY });
   const input = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
+  const [preview, setPreview] = useState<number | null>(null);
   const images = form.watch('images') ?? [];
 
   useEffect(() => {
     if (open) form.reset(product ? toForm(product) : EMPTY);
+    setPreview(null);
   }, [open, product, form]);
 
   const addImages = async (files: FileList | null) => {
@@ -84,23 +87,26 @@ export function ProductFormSheet({ open, product, categories, onClose, onSaved }
             <div className="flex-1 space-y-4 overflow-y-auto p-4">
               <div>
                 <p className="mb-1.5 text-sm font-medium">Fotos</p>
-                <div className="flex flex-wrap gap-2">
+                <div className="grid grid-cols-3 gap-3">
                   <SortableImages items={images} onReorder={(next) => form.setValue('images', next, { shouldDirty: true })} className="contents" itemClassName="rounded-lg">
                     {(src, index) => (
                       <>
-                        <SafeImage src={src} alt={index === 0 ? 'Foto principal' : `Foto ${index + 1}`} className="size-20 rounded-lg" />
-                        {index === 0 && images.length > 1 && <span className="absolute inset-x-1 bottom-1 rounded bg-black/55 py-0.5 text-center text-[10px] font-medium text-white">Principal</span>}
+                        {/* Opens the photo enlarged; Enter/Space on it must not start a keyboard drag. */}
+                        <button type="button" aria-label={`Ver ${index === 0 ? 'foto principal' : `foto ${index + 1}`} ampliada`} onClick={() => setPreview(index)} onKeyDown={noDrag.onKeyDown} className="group block w-full cursor-pointer overflow-hidden rounded-lg border bg-muted">
+                          <SafeImage src={src} alt={index === 0 ? 'Foto principal' : `Foto ${index + 1}`} className="aspect-square w-full transition-[scale] duration-500 ease-out group-hover:scale-[1.03]" />
+                        </button>
+                        {index === 0 && images.length > 1 && <span className="pointer-events-none absolute inset-x-1.5 bottom-1.5 rounded bg-black/55 py-0.5 text-center text-[11px] font-medium text-white">Principal</span>}
                         <button type="button" aria-label="Quitar foto" onClick={() => form.setValue('images', images.filter((i) => i !== src), { shouldDirty: true })} {...noDrag} className="absolute -right-1.5 -top-1.5 flex size-6 cursor-pointer items-center justify-center rounded-full border bg-card shadow-sm"><X className="size-3.5" /></button>
                       </>
                     )}
                   </SortableImages>
                   {images.length < 6 && (
-                    <button type="button" onClick={() => input.current?.click()} disabled={uploading} className="flex size-20 cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed text-xs text-muted-foreground hover:border-primary">
+                    <button type="button" onClick={() => input.current?.click()} disabled={uploading} className="flex aspect-square w-full cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed text-xs text-muted-foreground transition-colors hover:border-primary/60">
                       {uploading ? <Loader2 className="size-5 animate-spin" /> : <ImagePlus className="size-5" />} Agregar
                     </button>
                   )}
                 </div>
-                {images.length > 1 && <p className="mt-1.5 text-xs text-muted-foreground">Arrastrá las fotos para ordenarlas. La primera es la que se ve en la tarjeta.</p>}
+                {images.length > 0 && <p className="mt-1.5 text-xs text-muted-foreground">{images.length > 1 ? 'Tocá una foto para verla grande y arrastrala para ordenarlas. La primera es la que se ve en la tarjeta.' : 'Tocá la foto para verla grande.'}</p>}
                 <input ref={input} type="file" multiple accept="image/jpeg,image/png,image/webp" className="sr-only" tabIndex={-1} onChange={(e) => addImages(e.target.files)} />
               </div>
 
@@ -134,6 +140,7 @@ export function ProductFormSheet({ open, product, categories, onClose, onSaved }
           </form>
         </Form>
       </SheetContent>
+      <GalleryLightbox photos={images} start={preview} onClose={() => setPreview(null)} title={form.getValues('name') || 'el producto'} />
     </Sheet>
   );
 }

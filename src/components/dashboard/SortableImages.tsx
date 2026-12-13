@@ -11,7 +11,7 @@ import {
 } from '@dnd-kit/core';
 import { arrayMove, rectSortingStrategy, SortableContext, sortableKeyboardCoordinates, useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import type { ReactNode, SyntheticEvent } from 'react';
+import { type ReactNode, type SyntheticEvent, useRef } from 'react';
 import { cn } from '@/lib/utils';
 
 const position = (items: string[], id: string | number) => items.indexOf(String(id)) + 1;
@@ -51,15 +51,24 @@ export function SortableImages({ items, onReorder, className, itemClassName, chi
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
 
+  // A drag ends with a mouseup/touchend on the tile, and the browser then fires a click: skip it, so
+  // dropping a photo does not also open it.
+  const draggedAt = useRef(0);
+  const markDragged = () => { draggedAt.current = Date.now(); };
+  const skipClickAfterDrag = (e: SyntheticEvent) => {
+    if (Date.now() - draggedAt.current < 400) { e.preventDefault(); e.stopPropagation(); }
+  };
+
   const onDragEnd = ({ active, over }: DragEndEvent) => {
+    markDragged();
     if (!over || active.id === over.id) return;
     onReorder(arrayMove(items, items.indexOf(String(active.id)), items.indexOf(String(over.id))));
   };
 
   return (
-    <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd} accessibility={accessibility(items)}>
+    <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd} onDragCancel={markDragged} accessibility={accessibility(items)}>
       <SortableContext items={items} strategy={rectSortingStrategy}>
-        <div className={className}>
+        <div className={className} onClickCapture={skipClickAfterDrag}>
           {items.map((item, index) => (
             <SortableTile key={item} id={item} className={itemClassName}>{children(item, index)}</SortableTile>
           ))}
