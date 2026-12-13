@@ -176,10 +176,10 @@
   },
   {
     "file": "dolores/carniceria-san-antonio-cover.jpg",
-    "source": "Unsplash",
-    "id": "ao330IxsKsM",
-    "page": "https://unsplash.com/photos/ao330IxsKsM",
-    "license": "Unsplash License"
+    "source": "Google Maps",
+    "author": "Johanna Deus",
+    "page": "https://www.google.com/maps/place/Carniceria+San+Antonio+-+De+Roberto+Isla/@-33.5330482,-58.2117757,17z/data=!4m6!3m5!1s0x95a528675977504b:0x3de45a981a84707f!8m2!3d-33.5330482!4d-58.2117757!16s%2Fg%2F11hdnfl171",
+    "license": "Foto de usuario de Google Maps (sin licencia libre; pedir permiso al comercio)"
   },
   {
     "file": "dolores/carniceria-del-puerto-cover.jpg",
