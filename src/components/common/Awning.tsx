@@ -4,7 +4,7 @@ import { cn } from '@/lib/utils';
 /** Width of one scallop (one flag) of the awning, in px. Matches the `awning` utility in index.css. */
 const FLAG_WIDTH = 32;
 /** How far from the pointer (px) the flags start to fold up. */
-const REACH = 120;
+const REACH = 180;
 /** Share of the remaining gap closed each frame: flags fold up a little faster than they come back down. */
 const FOLD_EASE = 0.07;
 const UNFOLD_EASE = 0.035;
