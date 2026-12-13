@@ -44,7 +44,7 @@ export default function Login() {
 
   return (
     <div className="flex min-h-svh flex-col bg-background">
-      <Awning />
+      <Awning interactive />
       <div className="px-4 pt-4 sm:px-6">
         <BackToHome />
       </div>

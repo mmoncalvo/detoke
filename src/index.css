@@ -265,6 +265,20 @@
   mask: radial-gradient(16px at 16px 2px, #000 98%, transparent) 0 0 / 32px 100% repeat-x;
 }
 
+/* One flag of the interactive awning (see Awning.tsx): the same scallop and stripes, one element each. */
+.awning-flag {
+  flex: none;
+  width: 32px;
+  height: 18px;
+  background: var(--awning-a);
+  mask: radial-gradient(16px at 16px 2px, #000 98%, transparent);
+  will-change: translate;
+}
+
+.awning-flag:nth-child(even) {
+  background: var(--awning-b);
+}
+
 .leaflet-container {
   font-family: inherit;
   z-index: 0;
