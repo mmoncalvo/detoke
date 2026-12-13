@@ -101,8 +101,9 @@ function OrderCard({ group, customer, setCustomer, index, count, onSent }: { gro
   const nameError = touched.name && nameMissing;
   const phoneError = touched.phone && phoneMissing;
   const addressError = touched.address && addressMissing;
-  // Required data still empty: the button stays off and says what is left.
   const missingFields = listMissing([nameMissing && 'tu nombre', phoneMissing && 'tu teléfono', addressMissing && 'la dirección']);
+  // On at first; once a required field was left empty, off (saying what is left) until all of them are filled.
+  const blocked = Boolean(missingFields) && (nameError || phoneError || addressError);
 
   const [sending, setSending] = useState(false);
   // Kept until the order is created, so a retry after a lost response returns the same order.
@@ -110,7 +111,12 @@ function OrderCard({ group, customer, setCustomer, index, count, onSent }: { gro
   const busy = useRef(false);
 
   const send = async () => {
-    if (missingFields || missing > 0) return;
+    if (missingFields) {
+      // A click with data missing marks every empty field, which turns the button off.
+      setTouched({ name: true, phone: true, address: true });
+      return;
+    }
+    if (missing > 0) return;
     // A second click while the first is on its way does nothing.
     if (busy.current) return;
     busy.current = true;
@@ -237,8 +243,8 @@ function OrderCard({ group, customer, setCustomer, index, count, onSent }: { gro
         )}
         {!status.isOpen && <p className="text-sm text-warning-foreground">Ahora está cerrado. Podés mandar el pedido y lo verán cuando abran.</p>}
 
-        <Button size="lg" className="w-full" disabled={Boolean(missingFields) || missing > 0 || sending} aria-describedby={missingFields ? `missing-${business.id}` : undefined} onClick={send}>{sending ? <Loader2 className="animate-spin" /> : business.whatsappCheckout ? <MessageCircle /> : <CheckCircle2 />} {sending ? 'Enviando…' : count > 1 ? `Enviar pedido a ${business.name}` : business.whatsappCheckout ? 'Enviar pedido por WhatsApp' : 'Confirmar pedido'}</Button>
-        {missingFields && <p id={`missing-${business.id}`} className="-mt-2 text-center text-sm text-muted-foreground">Falta completar {missingFields}.</p>}
+        <Button size="lg" className="w-full" disabled={blocked || missing > 0 || sending} aria-describedby={blocked ? `missing-${business.id}` : undefined} onClick={send}>{sending ? <Loader2 className="animate-spin" /> : business.whatsappCheckout ? <MessageCircle /> : <CheckCircle2 />} {sending ? 'Enviando…' : count > 1 ? `Enviar pedido a ${business.name}` : business.whatsappCheckout ? 'Enviar pedido por WhatsApp' : 'Confirmar pedido'}</Button>
+        {blocked && <p id={`missing-${business.id}`} className="-mt-2 text-center text-sm text-muted-foreground">Falta completar {missingFields}.</p>}
       </div>
     </section>
   );
