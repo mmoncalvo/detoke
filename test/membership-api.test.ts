@@ -25,7 +25,7 @@ async function shop(name: string, paidUntil: string | null) {
 }
 
 type Shop = Awaited<ReturnType<typeof shop>>;
-const order = (s: Shop) => request(app).post('/api/orders').send({ businessId: s.business.id, items: [{ productId: s.product.id, quantity: 1 }], fulfillment: 'pickup', paymentMethod: 'cash', customerName: 'Cliente' });
+const order = (s: Shop) => request(app).post('/api/orders').send({ businessId: s.business.id, items: [{ productId: s.product.id, quantity: 1 }], fulfillment: 'pickup', paymentMethod: 'cash', customerName: 'Cliente', customerPhone: '099 111 222' });
 const listed = async (s: Shop) => (await request(app).get('/api/businesses')).body.data.some((b: { id: string }) => b.id === s.business.id);
 const pay = (s: Shop, body: Record<string, unknown> = {}) =>
   request(app).post(`/api/admin/businesses/${s.business.id}/membership/payments`).set(auth(adminToken)).send({ plan: 'monthly', method: 'cash', amount: 1250, paidAt: today(), ...body });

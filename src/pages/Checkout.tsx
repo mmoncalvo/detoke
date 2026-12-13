@@ -50,6 +50,12 @@ function OptionButton({ selected, onClick, children }: { selected: boolean; onCl
   );
 }
 
+/** "a", "a y b", "a, b y c": the required fields still empty, as a short phrase. */
+function listMissing(fields: (string | false)[]) {
+  const list = fields.filter((f): f is string => Boolean(f));
+  return list.length > 1 ? `${list.slice(0, -1).join(', ')} y ${list.at(-1)}` : list[0] ?? '';
+}
+
 /** One id per checkout attempt: a retry or a double click must not create a second order. */
 function newRequestId() {
   if (typeof crypto.randomUUID === 'function') return crypto.randomUUID();
@@ -82,14 +88,21 @@ function OrderCard({ group, customer, setCustomer, index, count, onSent }: { gro
   const [method, setMethod] = useState<DeliveryOption>(business.deliveryOptions[0] ?? 'pickup');
   const [payment, setPayment] = useState<PaymentMethod>(business.paymentMethods[0] ?? 'cash');
   const [notes, setNotes] = useState('');
-  const [showErrors, setShowErrors] = useState(false);
+  // A field shows its error once the customer left it empty, not before they get to it.
+  const [touched, setTouched] = useState({ name: false, phone: false, address: false });
 
   const shipping = method === 'delivery' ? business.deliveryFee ?? 0 : 0;
   const total = group.subtotal + shipping;
   const missing = method === 'delivery' && business.minimumOrder ? business.minimumOrder - group.subtotal : 0;
   const status = openStatus(business.hours);
-  const nameError = showErrors && !customer.name.trim();
-  const addressError = showErrors && method === 'delivery' && !customer.address.trim();
+  const nameMissing = !customer.name.trim();
+  const phoneMissing = !customer.phone.trim();
+  const addressMissing = method === 'delivery' && !customer.address.trim();
+  const nameError = touched.name && nameMissing;
+  const phoneError = touched.phone && phoneMissing;
+  const addressError = touched.address && addressMissing;
+  // Required data still empty: the button stays off and says what is left.
+  const missingFields = listMissing([nameMissing && 'tu nombre', phoneMissing && 'tu teléfono', addressMissing && 'la dirección']);
 
   const [sending, setSending] = useState(false);
   // Kept until the order is created, so a retry after a lost response returns the same order.
@@ -97,8 +110,7 @@ function OrderCard({ group, customer, setCustomer, index, count, onSent }: { gro
   const busy = useRef(false);
 
   const send = async () => {
-    setShowErrors(true);
-    if (!customer.name.trim() || (method === 'delivery' && !customer.address.trim()) || missing > 0) return;
+    if (missingFields || missing > 0) return;
     // A second click while the first is on its way does nothing.
     if (busy.current) return;
     busy.current = true;
@@ -116,7 +128,7 @@ function OrderCard({ group, customer, setCustomer, index, count, onSent }: { gro
           fulfillment: method,
           paymentMethod: payment,
           customerName: customer.name,
-          customerPhone: customer.phone || null,
+          customerPhone: customer.phone,
           deliveryAddress: method === 'delivery' ? customer.address : null,
           notes,
         },
@@ -185,17 +197,18 @@ function OrderCard({ group, customer, setCustomer, index, count, onSent }: { gro
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="space-y-1.5">
             <Label htmlFor={`name-${business.id}`}>Tu nombre</Label>
-            <Input id={`name-${business.id}`} autoComplete="name" value={customer.name} aria-invalid={nameError} onChange={(e) => setCustomer({ ...customer, name: e.target.value })} />
+            <Input id={`name-${business.id}`} autoComplete="name" value={customer.name} aria-invalid={nameError} onBlur={() => setTouched((t) => ({ ...t, name: true }))} onChange={(e) => setCustomer({ ...customer, name: e.target.value })} />
             {nameError && <p className="text-sm text-destructive">Completá tu nombre</p>}
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor={`phone-${business.id}`}>Tu teléfono (opcional)</Label>
-            <Input id={`phone-${business.id}`} type="tel" autoComplete="tel" value={customer.phone} onChange={(e) => setCustomer({ ...customer, phone: e.target.value })} placeholder="Ej: 099 123 456" />
+            <Label htmlFor={`phone-${business.id}`}>Tu teléfono</Label>
+            <Input id={`phone-${business.id}`} type="tel" autoComplete="tel" value={customer.phone} aria-invalid={phoneError} onBlur={() => setTouched((t) => ({ ...t, phone: true }))} onChange={(e) => setCustomer({ ...customer, phone: e.target.value })} placeholder="Ej: 099 123 456" />
+            {phoneError && <p className="text-sm text-destructive">Completá tu teléfono</p>}
           </div>
           {method === 'delivery' && (
             <div className="space-y-1.5">
               <Label htmlFor={`delivery-${business.id}`}>Dirección de entrega</Label>
-              <Input id={`delivery-${business.id}`} noAutofill placeholder="Ej: Asencio 1234, apto 2" value={customer.address} aria-invalid={addressError} onChange={(e) => setCustomer({ ...customer, address: e.target.value })} />
+              <Input id={`delivery-${business.id}`} noAutofill placeholder="Ej: Asencio 1234, apto 2" value={customer.address} aria-invalid={addressError} onBlur={() => setTouched((t) => ({ ...t, address: true }))} onChange={(e) => setCustomer({ ...customer, address: e.target.value })} />
               {addressError && <p className="text-sm text-destructive">Completá la dirección</p>}
             </div>
           )}
@@ -224,7 +237,8 @@ function OrderCard({ group, customer, setCustomer, index, count, onSent }: { gro
         )}
         {!status.isOpen && <p className="text-sm text-warning-foreground">Ahora está cerrado. Podés mandar el pedido y lo verán cuando abran.</p>}
 
-        <Button size="lg" className="w-full" disabled={missing > 0 || sending} onClick={send}>{sending ? <Loader2 className="animate-spin" /> : business.whatsappCheckout ? <MessageCircle /> : <CheckCircle2 />} {sending ? 'Enviando…' : count > 1 ? `Enviar pedido a ${business.name}` : business.whatsappCheckout ? 'Enviar pedido por WhatsApp' : 'Confirmar pedido'}</Button>
+        <Button size="lg" className="w-full" disabled={Boolean(missingFields) || missing > 0 || sending} aria-describedby={missingFields ? `missing-${business.id}` : undefined} onClick={send}>{sending ? <Loader2 className="animate-spin" /> : business.whatsappCheckout ? <MessageCircle /> : <CheckCircle2 />} {sending ? 'Enviando…' : count > 1 ? `Enviar pedido a ${business.name}` : business.whatsappCheckout ? 'Enviar pedido por WhatsApp' : 'Confirmar pedido'}</Button>
+        {missingFields && <p id={`missing-${business.id}`} className="-mt-2 text-center text-sm text-muted-foreground">Falta completar {missingFields}.</p>}
       </div>
     </section>
   );

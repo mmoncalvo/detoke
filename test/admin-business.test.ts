@@ -27,7 +27,7 @@ async function shop(name: string) {
   return { ...seller, product };
 }
 
-const order = (s: Awaited<ReturnType<typeof shop>>) => request(app).post('/api/orders').send({ businessId: s.business.id, items: [{ productId: s.product.id, quantity: 1 }], fulfillment: 'pickup', paymentMethod: 'cash', customerName: 'Cliente' });
+const order = (s: Awaited<ReturnType<typeof shop>>) => request(app).post('/api/orders').send({ businessId: s.business.id, items: [{ productId: s.product.id, quantity: 1 }], fulfillment: 'pickup', paymentMethod: 'cash', customerName: 'Cliente', customerPhone: '099 111 222' });
 
 describe('admin: disable and delete businesses', () => {
   it('disabling hides the business everywhere and refuses orders; enabling brings it back', async () => {

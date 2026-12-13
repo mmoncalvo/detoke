@@ -10,7 +10,7 @@ let shop: Awaited<ReturnType<typeof register>>;
 let pizza: Product;
 let adminToken: string;
 
-const orderBody = () => ({ businessId: shop.business.id, items: [{ productId: pizza.id, quantity: 1 }], fulfillment: 'pickup', paymentMethod: 'cash', customerName: 'Cliente' });
+const orderBody = () => ({ businessId: shop.business.id, items: [{ productId: pizza.id, quantity: 1 }], fulfillment: 'pickup', paymentMethod: 'cash', customerName: 'Cliente', customerPhone: '099 111 222' });
 const customer = async (email: string) => {
   const res = await request(app).post('/api/auth/register/customer').send({ name: 'Clara Cliente', email, password: 'secreta123', phone: '099 111 222' });
   expect(res.status).toBe(201);

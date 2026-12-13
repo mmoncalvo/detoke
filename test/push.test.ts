@@ -33,7 +33,7 @@ const subscribe = (name: string, extra: { orderCode?: string; token?: string } =
 const placeOrder = async (token?: string) => {
   const req = request(app).post('/api/orders');
   if (token) req.set(auth(token));
-  const res = await req.send({ businessId: shop.business.id, items: [{ productId: pizza.id, quantity: 2 }], fulfillment: 'pickup', paymentMethod: 'cash', customerName: 'Juana' });
+  const res = await req.send({ businessId: shop.business.id, items: [{ productId: pizza.id, quantity: 2 }], fulfillment: 'pickup', paymentMethod: 'cash', customerName: 'Juana', customerPhone: '099 111 222' });
   expect(res.status).toBe(201);
   await flushPush();
   return res.body.data.order as { publicCode: string; number: number };

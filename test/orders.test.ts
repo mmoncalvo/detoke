@@ -92,6 +92,8 @@ describe('orders', () => {
     const send = (extra: object) => request(app).post('/api/orders').send(orderBody(extra));
     expect((await send({ fulfillment: 'delivery', deliveryAddress: 'X', items: [{ productId: fugazza.id, quantity: 1 }] })).body.error).toBe('El pedido mínimo para delivery es $ 20.000');
     expect((await send({ fulfillment: 'delivery' })).body.error).toBe('Completá la dirección de entrega');
+    expect((await send({ customerPhone: '' })).body.error).toBe('Completá tu teléfono');
+    expect((await send({ customerPhone: undefined })).body.error).toBe('Completá tu teléfono');
     expect((await send({ items: [{ productId: fugazza.id, quantity: 5 }] })).body.error).toBe('De "Fugazza" quedan 3');
     expect((await send({ paymentMethod: 'pos' })).body.error).toBe('Este negocio no acepta ese medio de pago');
 

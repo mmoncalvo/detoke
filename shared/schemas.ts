@@ -32,6 +32,12 @@ const optionalPhone = z
   .transform((v) => v || null)
   .refine((v) => v === null || /^[+\d][\d\s()-]{6,20}$/.test(v), 'Ingresá un teléfono válido');
 
+const requiredPhone = z
+  .string({ error: 'Completá tu teléfono' })
+  .trim()
+  .min(1, 'Completá tu teléfono')
+  .refine((v) => /^[+\d][\d\s()-]{6,20}$/.test(v), 'Ingresá un teléfono válido');
+
 const money = (label: string) =>
   z.coerce.number({ error: `Ingresá ${label}` }).min(0, 'No puede ser negativo').max(99_999_999, 'El valor es demasiado alto');
 
@@ -247,7 +253,7 @@ export const orderCreateSchema = z.object({
   fulfillment: z.enum(DELIVERY_OPTIONS, { error: 'Elegí cómo lo recibís' }),
   paymentMethod: z.enum(PAYMENT_METHODS, { error: 'Elegí cómo pagás' }),
   customerName: required('tu nombre', 80),
-  customerPhone: optionalPhone,
+  customerPhone: requiredPhone,
   deliveryAddress: optionalText(200),
   notes: optionalText(500),
 }).refine((o) => o.fulfillment !== 'delivery' || !!o.deliveryAddress, { message: 'Completá la dirección de entrega', path: ['deliveryAddress'] });
