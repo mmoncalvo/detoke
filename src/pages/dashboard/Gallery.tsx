@@ -3,6 +3,7 @@ import { useRef, useState } from 'react';
 import { toast } from 'sonner';
 import type { Business } from '@shared/types';
 import { api } from '@/api';
+import { GalleryLightbox } from '@/components/business/GalleryLightbox';
 import { SafeImage } from '@/components/common/SafeImage';
 import { EmptyState } from '@/components/common/States';
 import { imageError } from '@/components/dashboard/ImageUpload';
@@ -18,6 +19,7 @@ export default function Gallery() {
   const { business, setBusiness } = useAuth();
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
+  const [preview, setPreview] = useState<number | null>(null);
   if (!business) return null;
 
   const upload = async (files: FileList | null) => {
@@ -75,17 +77,21 @@ export default function Gallery() {
         <EmptyState icon={Images} title="Tu galería está vacía" description="Las fotos del local generan confianza." action={addButton} />
       ) : (
         <>
-          {business.gallery.length > 1 && <p className="text-sm text-muted-foreground">Arrastrá las fotos para cambiar el orden. En el celular, mantené apretada una foto y movela.</p>}
+          <p className="text-sm text-muted-foreground">{business.gallery.length > 1 ? 'Tocá una foto para verla grande. Arrastrala para cambiar el orden; en el celular, mantenela apretada y movela.' : 'Tocá la foto para verla grande.'}</p>
           <SortableImages items={business.gallery} onReorder={reorder} className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5" itemClassName="overflow-hidden rounded-xl border bg-card">
             {(image, index) => (
               <>
-                <SafeImage src={image} alt={`Foto ${index + 1}`} className="aspect-square w-full" />
+                {/* Opens the photo enlarged; Enter/Space on it must not start a keyboard drag. */}
+                <button type="button" aria-label={`Ver foto ${index + 1} ampliada`} onClick={() => setPreview(index)} onKeyDown={noDrag.onKeyDown} className="group block w-full cursor-pointer overflow-hidden">
+                  <SafeImage src={image} alt={`Foto ${index + 1}`} className="aspect-square w-full transition-[scale] duration-500 ease-out group-hover:scale-[1.03]" />
+                </button>
                 <Button variant="secondary" size="icon" className="absolute right-2 top-2 size-8 cursor-pointer shadow" aria-label="Eliminar foto" onClick={() => remove(image)} {...noDrag}><Trash2 className="size-4" /></Button>
               </>
             )}
           </SortableImages>
         </>
       )}
+      <GalleryLightbox photos={business.gallery} start={preview} onClose={() => setPreview(null)} title={business.name} />
       <input ref={input} type="file" multiple accept="image/jpeg,image/png,image/webp" className="sr-only" tabIndex={-1} onChange={(e) => upload(e.target.files)} />
     </div>
   );
