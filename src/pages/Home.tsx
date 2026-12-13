@@ -147,7 +147,7 @@ export default function Home() {
         </section>
 
         <section>
-          <SectionHeader title="Lo más pedido" subtitle={location ? `Destacados de los comercios de ${location.locality} y alrededores.` : 'Una selección de los destacados de cada comercio.'} to="/explorar?tab=products" />
+          <SectionHeader title="Destacados de hoy" subtitle={location ? `Una selección de los comercios de ${location.locality} y alrededores.` : 'Una selección de cada comercio.'} to="/explorar?tab=products" />
           {products.error ? <ErrorState message={products.error} onRetry={products.reload} /> : (
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-6">
               {products.loading ? Array.from({ length: 6 }, (_, i) => <ProductCardSkeleton key={i} />) : featured.map((p) => p.business && <ProductCard key={p.id} product={p} business={p.business} showBusiness onOpen={() => setSelected(p)} />)}
