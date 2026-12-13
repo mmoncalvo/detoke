@@ -250,10 +250,35 @@
   animation: hero-float 7s ease-in-out infinite;
 }
 
+/* A new order in the panel's list: the card swells like a bubble, settles, and a soft warm ring fades out around it. */
+@keyframes order-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.9);
+    box-shadow: 0 0 0 0 color-mix(in oklch, var(--warning) 45%, transparent);
+  }
+
+  45% {
+    opacity: 1;
+    transform: scale(1.025);
+  }
+
+  100% {
+    transform: none;
+    box-shadow: 0 0 0 10px color-mix(in oklch, var(--warning) 0%, transparent);
+  }
+}
+
+.order-pop {
+  /* backwards, like hero-drop: nothing animated stays on the card once it lands. */
+  animation: order-pop 700ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
 
   .hero-drop,
-  .hero-float {
+  .hero-float,
+  .order-pop {
     animation: none;
   }
 }

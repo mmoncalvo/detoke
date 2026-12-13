@@ -47,9 +47,13 @@ function since(days: number | null) {
   return date.toISOString();
 }
 
-function OrderCard({ order, onChange, dimmed = false }: { order: Order; onChange: (order: Order) => void; dimmed?: boolean }) {
+function OrderCard({ order, onChange, dimmed = false, fresh = false, onSettled }: { order: Order; onChange: (order: Order) => void; dimmed?: boolean; fresh?: boolean; onSettled?: (id: string) => void }) {
   return (
-    <article className={`rounded-2xl border bg-card p-4 transition-opacity duration-200 ${order.status === 'pending' && !dimmed ? 'border-warning/70 shadow-sm' : ''} ${dimmed ? 'opacity-40 hover:opacity-100 focus-within:opacity-100' : ''}`}>
+    <article
+      className={`rounded-2xl border bg-card p-4 transition-opacity duration-200 ${order.status === 'pending' && !dimmed ? 'border-warning/70 shadow-sm' : ''} ${dimmed ? 'opacity-40 hover:opacity-100 focus-within:opacity-100' : ''} ${fresh ? 'order-pop' : ''}`}
+      // Only the card's own animation counts, not one bubbling up from inside it.
+      onAnimationEnd={fresh ? (event) => event.target === event.currentTarget && onSettled?.(order.id) : undefined}
+    >
       <header className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <p className="font-semibold">Pedido #{order.number} · {order.customerName}</p>
@@ -80,6 +84,13 @@ export default function Orders() {
   const [status, setStatus] = useUrlState('status', ALL, { persist: 'detoke.orders.status', allowed: TABS });
   const [period, setPeriod] = useUrlState('period', 'week');
   const [sound, setSound] = useState(readSoundPreference);
+  // Orders that just arrived through the socket: their card pops in once, then they are forgotten.
+  const [fresh, setFresh] = useState<ReadonlySet<string>>(() => new Set());
+  const settle = useCallback((id: string) => setFresh((current) => {
+    const next = new Set(current);
+    next.delete(id);
+    return next;
+  }), []);
   const days = (PERIODS[period] ?? PERIODS.week).days;
 
   const from = useMemo(() => since(days), [days]);
@@ -105,7 +116,11 @@ export default function Orders() {
     });
   }, [setData]);
 
-  useSocketEvent('order:created', (order) => order.businessId === business?.id && upsert(order));
+  useSocketEvent('order:created', (order) => {
+    if (order.businessId !== business?.id) return;
+    setFresh((current) => new Set(current).add(order.id));
+    upsert(order);
+  });
   useSocketEvent('order:updated', (order) => order.businessId === business?.id && upsert(order));
 
   const toggleSound = () => {
@@ -146,7 +161,7 @@ export default function Orders() {
           {shown.length === 0 ? (
             <p className="text-sm text-muted-foreground">{status === 'pending' ? 'No hay pedidos nuevos.' : 'No hay pedidos en esta vista.'}</p>
           ) : (
-            <div className="grid gap-3 lg:grid-cols-2">{shown.map((order) => <OrderCard key={order.id} order={order} onChange={upsert} />)}</div>
+            <div className="grid gap-3 lg:grid-cols-2">{shown.map((order) => <OrderCard key={order.id} order={order} onChange={upsert} fresh={fresh.has(order.id)} onSettled={settle} />)}</div>
           )}
           {others.length > 0 && (
             <>
@@ -155,7 +170,7 @@ export default function Orders() {
                 <span className="shrink-0">Otros pedidos del período ({others.length})</span>
                 <Separator className="flex-1" />
               </div>
-              <div className="grid gap-3 lg:grid-cols-2">{others.map((order) => <OrderCard key={order.id} order={order} onChange={upsert} dimmed />)}</div>
+              <div className="grid gap-3 lg:grid-cols-2">{others.map((order) => <OrderCard key={order.id} order={order} onChange={upsert} dimmed fresh={fresh.has(order.id)} onSettled={settle} />)}</div>
             </>
           )}
         </>
