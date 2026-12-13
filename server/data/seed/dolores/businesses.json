@@ -6127,7 +6127,7 @@
   "tagline": null,
   "description": "Autoservicio con carnicería.",
   "logo": "/seed/logos/dolores/autoservice-emanuel-carniceria-los-naranjos.svg",
-  "coverImage": "almacen_cover.jpg",
+  "coverImage": "dolores/autoservice-emanuel-cover.jpg",
   "gallery": [
    "dolores/products/harina-0000-1-kg.jpg",
    "dolores/products/azucar-en-cubos-500-g.jpg",
@@ -6658,7 +6658,7 @@
   "tagline": "Chorizos caseros",
   "description": "Carnicería de Roberto Isla; reconocida por sus embutidos.",
   "logo": "/seed/logos/dolores/carniceria-san-antonio.svg",
-  "coverImage": "24hs-abierto_cover.jpg",
+  "coverImage": "dolores/carniceria-san-antonio-cover.jpg",
   "gallery": [
    "dolores/products/chorizo-parrillero-1-kg.jpg",
    "dolores/products/vacio-1-kg.jpg",
@@ -7155,7 +7155,7 @@
   "tagline": null,
   "description": null,
   "logo": "/seed/logos/dolores/carniceria-del-puerto.svg",
-  "coverImage": "carniceria_cover.jpg",
+  "coverImage": "dolores/carniceria-del-puerto-cover.jpg",
   "gallery": [
    "dolores/products/chorizo-parrillero-1-kg.jpg",
    "dolores/products/vacio-1-kg.jpg",
@@ -7627,7 +7627,7 @@
   "tagline": null,
   "description": null,
   "logo": "/seed/logos/dolores/verduleria-los-hermanos.svg",
-  "coverImage": "manzanas_rojas.jpg",
+  "coverImage": "dolores/verduleria-los-hermanos-cover.jpg",
   "gallery": [
    "dolores/products/banana-1-kg.jpg",
    "dolores/products/limon-1-kg.jpg",
@@ -7873,7 +7873,7 @@
   "tagline": null,
   "description": null,
   "logo": "/seed/logos/dolores/la-providencia.svg",
-  "coverImage": "zanahorias.jpg",
+  "coverImage": "dolores/la-providencia-cover.jpg",
   "gallery": [
    "dolores/products/banana-1-kg.jpg",
    "dolores/products/limon-1-kg.jpg",
@@ -8873,7 +8873,7 @@
   "tagline": null,
   "description": null,
   "logo": "/seed/logos/dolores/kiosco-yoni.svg",
-  "coverImage": "diettica-orgnica_cover.jpg",
+  "coverImage": "dolores/kiosco-yoni-cover.jpg",
   "gallery": [
    "dolores/products/agua-mineral-500-ml.jpg",
    "dolores/products/agua-tonica-500-ml.jpg",
@@ -9119,7 +9119,7 @@
   "tagline": null,
   "description": null,
   "logo": "/seed/logos/dolores/quiosco-del-paso.svg",
-  "coverImage": "campo-y-sol_cover.jpg",
+  "coverImage": "dolores/quiosco-del-paso-cover.jpg",
   "gallery": [
    "dolores/products/agua-mineral-500-ml.jpg",
    "dolores/products/agua-tonica-500-ml.jpg",
@@ -9346,7 +9346,7 @@
   "tagline": null,
   "description": null,
   "logo": "/seed/logos/dolores/lo-d-fiore.svg",
-  "coverImage": "diettica-orgnica_cover.jpg",
+  "coverImage": "dolores/lo-d-fiore-cover.jpg",
   "gallery": [
    "dolores/products/agua-mineral-500-ml.jpg",
    "dolores/products/agua-tonica-500-ml.jpg",

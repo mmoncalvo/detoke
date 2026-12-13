@@ -10,7 +10,7 @@
     "tagline": "Pizza a la piedra desde 1987",
     "description": "Tres generaciones amasando en el mismo horno a leña. Muzza generosa, fainá crocante y empanadas para acompañar.",
     "logo": "/seed/logos/lo-de-tito.svg",
-    "coverImage": "pizzeria_cover.jpg",
+    "coverImage": "lo-de-tito_cover.jpg",
     "gallery": [
       "pizza_especial.jpg",
       "fainá_casera.jpg",
@@ -265,7 +265,7 @@
     "tagline": "Media masa, mucha muzza",
     "description": "La clásica pizzería de esquina: mostrador, porción al paso y delivery rápido por todo el Cordón y alrededores.",
     "logo": "/seed/logos/la-muzza-del-cordon.svg",
-    "coverImage": "pizza_napolitana.jpg",
+    "coverImage": "la-muzza-del-cordon_cover.jpg",
     "gallery": [
       "pizza_especial.jpg",
       "fainá_casera.jpg",
@@ -544,7 +544,7 @@
     "tagline": "Masa de larga fermentación",
     "description": "Pizzas de autor con masa madre y harinas seleccionadas, para comer en casa como en el salón.",
     "logo": "/seed/logos/fugazza-co.svg",
-    "coverImage": "fugazzeta.jpg",
+    "coverImage": "fugazza-co_cover.jpg",
     "gallery": [
       "pizza_especial.jpg",
       "fainá_casera.jpg",
@@ -799,7 +799,7 @@
     "tagline": "Comida de casa, lista para llevar",
     "description": "Platos caseros que cambian todos los días. Elsa cocina desde las ocho y a la tarde ya están las empanadas.",
     "logo": "/seed/logos/dona-elsa-rotiseria.svg",
-    "coverImage": "el-estanciero_cover.jpg",
+    "coverImage": "dona-elsa-rotiseria_cover.jpg",
     "gallery": [
       "empanadas_de_pollo.jpg",
       "pollo_al_horno.jpg",
@@ -1092,7 +1092,7 @@
     "tagline": "Empanadas al horno y algo más",
     "description": "Especialistas en empanadas con repulgue hecho a mano, tortillas y minutas para resolver la cena.",
     "logo": "/seed/logos/el-repulgue.svg",
-    "coverImage": "empanadas_de_carne.jpg",
+    "coverImage": "el-repulgue_cover.jpg",
     "gallery": [
       "empanadas_de_pollo.jpg",
       "pollo_al_horno.jpg",
@@ -1380,7 +1380,7 @@
     "tagline": "Sabores de siempre en la Ciudad Vieja",
     "description": "Tortillas jugosas, arrollados y guisos para llevar, en una esquina histórica del barrio.",
     "logo": "/seed/logos/la-tortilla.svg",
-    "coverImage": "tortilla_de_papas.jpg",
+    "coverImage": "la-tortilla_cover.jpg",
     "gallery": [
       "empanadas_de_pollo.jpg",
       "pollo_al_horno.jpg",
@@ -1635,7 +1635,7 @@
     "tagline": "Porciones grandes y mesa larga",
     "description": "Bodegón de barrio con recetas de la abuela: peceto al horno, costillas y postres caseros.",
     "logo": "/seed/logos/bodegon-don-ernesto.svg",
-    "coverImage": "peceto.jpg",
+    "coverImage": "bodegon-don-ernesto_cover.jpg",
     "gallery": [
       "papas_blancas.jpg",
       "torta_chocolate.jpg",
@@ -1906,7 +1906,7 @@
     "tagline": "Cocina a las brasas",
     "description": "Cocina simple alrededor del fuego, con productos de estación y una carta de vinos corta y bien elegida.",
     "logo": "/seed/logos/costa-brasa.svg",
-    "coverImage": "asado_de_tira.jpg",
+    "coverImage": "costa-brasa_cover.jpg",
     "gallery": [
       "papas_blancas.jpg",
       "torta_chocolate.jpg",
@@ -2426,7 +2426,7 @@
     "tagline": "Las medialunas del barrio",
     "description": "Medialunas de manteca, facturas y sándwiches de miga. Tres hornadas por día para que siempre estén frescas.",
     "logo": "/seed/logos/la-medialuna-de-oro.svg",
-    "coverImage": "medialunas.jpg",
+    "coverImage": "la-medialuna-de-oro_cover.jpg",
     "gallery": [
       "facturas_mixtas.jpg",
       "pan_integral.jpg",
@@ -2951,7 +2951,7 @@
     "tagline": "El almacén de toda la vida",
     "description": "Fiado no, pero charla siempre. Productos de almacén, fraccionados y bebidas, con la balanza de siempre en el mostrador.",
     "logo": "/seed/logos/almacen-ciudad-vieja.svg",
-    "coverImage": "la-selecta_cover.jpg",
+    "coverImage": "almacen-ciudad-vieja_cover.jpg",
     "gallery": [
       "miel_pura.jpg",
       "stevia.jpg",
@@ -3235,7 +3235,7 @@
     "tagline": "Productos sueltos y de cercanía",
     "description": "Legumbres, harinas y especias a granel, además de marcas de todos los días. Traé tu frasco.",
     "logo": "/seed/logos/la-despensa-de-rosa.svg",
-    "coverImage": "lentejas.jpg",
+    "coverImage": "la-despensa-de-rosa_cover.jpg",
     "gallery": [
       "miel_pura.jpg",
       "stevia.jpg",
@@ -3735,7 +3735,7 @@
     "tagline": "Todo en un solo pedido",
     "description": "Supermercado de barrio con frescos, limpieza y perfumería. Hacé la compra de la semana sin salir.",
     "logo": "/seed/logos/super-pocitos.svg",
-    "coverImage": "almacen_cover.jpg",
+    "coverImage": "super-pocitos_cover.jpg",
     "gallery": [
       "fideos_tirabuzón.jpg",
       "jabón_líquido.jpg",
@@ -4108,7 +4108,7 @@
     "tagline": "Tu compra grande, cerca de casa",
     "description": "Góndolas completas, precios de barrio y envío en el día a todo Malvín y el Buceo.",
     "logo": "/seed/logos/mercado-malvin.svg",
-    "coverImage": "don-carnicero_cover.jpg",
+    "coverImage": "mercado-malvin_cover.jpg",
     "gallery": [
       "fideos_tirabuzón.jpg",
       "jabón_líquido.jpg",
@@ -4468,7 +4468,7 @@
     "tagline": "Abierto siempre",
     "description": "Bebidas frías, café y algo rico a cualquier hora, los siete días.",
     "logo": "/seed/logos/kiosco-24-centro.svg",
-    "coverImage": "diettica-orgnica_cover.jpg",
+    "coverImage": "kiosco-24-centro_cover.jpg",
     "gallery": [
       "donas.jpg",
       "medialunas.jpg",
@@ -4697,7 +4697,7 @@
     "tagline": "Para llevar al paso",
     "description": "Bebidas, sándwiches y facturas al lado de la estación.",
     "logo": "/seed/logos/el-paso.svg",
-    "coverImage": "campo-y-sol_cover.jpg",
+    "coverImage": "el-paso_cover.jpg",
     "gallery": [
       "donas.jpg",
       "medialunas.jpg",
@@ -5171,7 +5171,7 @@
     "tagline": "La parrilla empieza acá",
     "description": "Dos hermanos, un mostrador y cortes para el asado del domingo. Chorizos de elaboración propia.",
     "logo": "/seed/logos/carniceria-los-hermanos.svg",
-    "coverImage": "24hs-abierto_cover.jpg",
+    "coverImage": "carniceria-los-hermanos_cover.jpg",
     "gallery": [
       "chorizo_de_cerdo.jpg",
       "matambre.jpg",
@@ -5406,7 +5406,7 @@
     "tagline": "Todo para tu asado",
     "description": "Cortes parrilleros, achuras y chimichurri casero. Armamos tu pedido para la cantidad de invitados.",
     "logo": "/seed/logos/la-parrillera.svg",
-    "coverImage": "matambre.jpg",
+    "coverImage": "la-parrillera_cover.jpg",
     "gallery": [
       "chorizo_de_cerdo.jpg",
       "matambre.jpg",
@@ -5889,7 +5889,7 @@
     "tagline": "La fruta más dulce del barrio",
     "description": "Selección diaria de frutas de estación, con precios claros y envío a domicilio.",
     "logo": "/seed/logos/frutas-don-carlos.svg",
-    "coverImage": "manzanas_rojas.jpg",
+    "coverImage": "frutas-don-carlos_cover.jpg",
     "gallery": [
       "limones.jpg",
       "tomates_cherry.jpg",
@@ -6114,7 +6114,7 @@
     "tagline": "Verduras frescas y agroecológicas",
     "description": "Trabajamos con productores del cinturón verde. Lo que no se vende hoy, no se vende.",
     "logo": "/seed/logos/raices.svg",
-    "coverImage": "zanahorias.jpg",
+    "coverImage": "raices_cover.jpg",
     "gallery": [
       "limones.jpg",
       "tomates_cherry.jpg",
@@ -6358,7 +6358,7 @@
     "tagline": "Quesos con historia",
     "description": "Más de treinta quesos argentinos para probar antes de llevar. Armamos tablas para tus reuniones.",
     "logo": "/seed/logos/la-queseria-de-punta-carretas.svg",
-    "coverImage": "queso_roquefort.jpg",
+    "coverImage": "la-queseria-punta-carretas_cover.jpg",
     "gallery": [
       "salame.jpg",
       "pan_integral.jpg",
@@ -6615,7 +6615,7 @@
     "tagline": "Picadas listas para compartir",
     "description": "Fiambres cortados en el momento, panes frescos y vinos para acompañar.",
     "logo": "/seed/logos/fiambres-la-blanqueada.svg",
-    "coverImage": "mortadela.jpg",
+    "coverImage": "fiambres-la-blanqueada_cover.jpg",
     "gallery": [
       "salame.jpg",
       "pan_integral.jpg",
@@ -6857,7 +6857,7 @@
     "tagline": "Comé rico, comé simple",
     "description": "Frutos secos, semillas y harinas integrales al peso. Te asesoramos para armar tu despensa.",
     "logo": "/seed/logos/vida-sana.svg",
-    "coverImage": "dietetica_cover.jpg",
+    "coverImage": "vida-sana_cover.jpg",
     "gallery": [
       "granola.jpg",
       "nueces_peladas.jpg",
@@ -7081,7 +7081,7 @@
     "tagline": "Alimentos naturales a granel",
     "description": "Dietética familiar con productos orgánicos certificados y opciones sin TACC.",
     "logo": "/seed/logos/grano-entero.svg",
-    "coverImage": "semillas_chía.jpg",
+    "coverImage": "grano-entero_cover.jpg",
     "gallery": [
       "granola.jpg",
       "nueces_peladas.jpg",
@@ -7326,7 +7326,7 @@
     "tagline": "Vinos con buena historia",
     "description": "Selección de bodegas chicas de Canelones y Colonia. Te ayudamos a elegir según la ocasión.",
     "logo": "/seed/logos/vinoteca-del-barrio.svg",
-    "coverImage": "vino_malbec.jpg",
+    "coverImage": "vinoteca-del-barrio_cover.jpg",
     "gallery": [
       "coca_cola_1.5l.jpg",
       "jugo_de_naranja.jpg",
@@ -7543,7 +7543,7 @@
     "tagline": "Cerveza artesanal a domicilio",
     "description": "Rubias, IPA y lo que haya de temporada, siempre frío y en tu casa en menos de una hora.",
     "logo": "/seed/logos/la-birreria.svg",
-    "coverImage": "cerveza_lata.jpg",
+    "coverImage": "la-birreria_cover.jpg",
     "gallery": [
       "coca_cola_1.5l.jpg",
       "jugo_de_naranja.jpg",
