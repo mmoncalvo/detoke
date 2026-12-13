@@ -8,6 +8,7 @@ import { loginSchema } from '@shared/schemas';
 import type { Session } from '@shared/types';
 import { api } from '@/api';
 import { GOOGLE_ERRORS, GoogleSignIn } from '@/components/auth/GoogleButton';
+import { BackToHome } from '@/components/common/BackToHome';
 import { BrandMark } from '@/components/common/BrandMark';
 import { TextField } from '@/components/common/FormFields';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -44,7 +45,10 @@ export default function Login() {
   return (
     <div className="flex min-h-svh flex-col bg-background">
       <Awning />
-      <div className="flex flex-1 items-center justify-center px-4 py-10">
+      <div className="px-4 pt-4 sm:px-6">
+        <BackToHome />
+      </div>
+      <div className="flex flex-1 items-center justify-center px-4 pb-10 pt-4">
         <div className="w-full max-w-md">
           <BrandMark />
           <h1 className="mt-6 text-3xl font-bold">Hola de nuevo</h1>

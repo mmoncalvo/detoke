@@ -9,6 +9,7 @@ import { accountFormSchema, accountSchema, customerRegisterFormSchema, hoursSche
 import type { Business, BusinessCategory, Session } from '@shared/types';
 import { api, ApiError } from '@/api';
 import { GoogleSignIn } from '@/components/auth/GoogleButton';
+import { BackToHome } from '@/components/common/BackToHome';
 import { BrandMark } from '@/components/common/BrandMark';
 import { SelectField, TextField } from '@/components/common/FormFields';
 import { NewPasswordFields } from '@/components/common/PasswordFields';
@@ -190,7 +191,10 @@ function BusinessRegister() {
   return (
     <div className="flex min-h-svh flex-col">
       <Awning />
-      <div className="mx-auto w-full max-w-2xl flex-1 px-4 py-8">
+      <div className="px-4 pt-4 sm:px-6">
+        <BackToHome />
+      </div>
+      <div className="mx-auto w-full max-w-2xl flex-1 px-4 pb-8 pt-4">
         <div className="flex items-center justify-between">
           <BrandMark />
           <span className="text-sm text-muted-foreground">Paso {step + 1} de {STEPS.length}</span>
@@ -269,7 +273,10 @@ function AuthShell({ title, subtitle, children }: { title: string; subtitle: str
   return (
     <div className="flex min-h-svh flex-col">
       <Awning />
-      <div className="flex flex-1 items-center justify-center px-4 py-10">
+      <div className="px-4 pt-4 sm:px-6">
+        <BackToHome />
+      </div>
+      <div className="flex flex-1 items-center justify-center px-4 pb-10 pt-4">
         <div className="w-full max-w-md">
           <BrandMark />
           <h1 className="mt-6 text-3xl font-bold">{title}</h1>
