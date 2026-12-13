@@ -57,6 +57,8 @@ export interface Business {
   minimumOrder: number | null;
   deliveryRadiusKm: number | null;
   paymentMethods: PaymentMethod[];
+  /** The checkout opens WhatsApp with the order link for the business. */
+  whatsappCheckout: boolean;
   isVerified: boolean;
   isActive: boolean;
   /** Set when an admin disabled the business (then isActive is false). */
@@ -69,6 +71,8 @@ export interface Business {
 }
 
 export type BusinessSummary = Pick<Business, 'id' | 'name' | 'slug' | 'logo' | 'whatsapp' | 'hours' | 'deliveryOptions' | 'deliveryFee' | 'minimumOrder' | 'paymentMethods'>
+  /** Older saved carts may not have it; the server's answer to the order decides. */
+  & Partial<Pick<Business, 'whatsappCheckout'>>
   /** Where it is, to sort by nearness (older saved carts may not have it). */
   & Partial<Pick<Business, 'city' | 'province' | 'localityId' | 'department' | 'latitude' | 'longitude'>>;
 

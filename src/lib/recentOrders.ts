@@ -19,13 +19,15 @@ export interface RecentOrder {
   total: number;
   createdAt: string;
   items: { productId: string; name: string; quantity: number }[];
+  /** False when the business does not take orders by WhatsApp (missing: older entries, sent by WhatsApp). */
+  whatsapp?: boolean;
   /** Last status seen, and when it changed. */
   status: OrderStatus;
   updatedAt: string;
 }
 
 /** What is kept of an order just placed. */
-export function toRecentOrder(order: Order, business: { id: string; name: string; slug: string; whatsapp: string }, url: string): RecentOrder {
+export function toRecentOrder(order: Order, business: { id: string; name: string; slug: string; whatsapp: string }, url: string, whatsapp = true): RecentOrder {
   return {
     publicCode: order.publicCode,
     number: order.number,
@@ -34,6 +36,7 @@ export function toRecentOrder(order: Order, business: { id: string; name: string
     businessSlug: business.slug,
     businessWhatsapp: business.whatsapp,
     url,
+    whatsapp,
     total: order.total,
     createdAt: order.createdAt,
     items: order.items.map((i) => ({ productId: i.productId, name: i.name, quantity: i.quantity })),

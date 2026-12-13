@@ -97,7 +97,8 @@ orderRoutes.post('/', limit, asyncHandler(async (req, res) => {
     emitOrderCreated(saved);
     pushOrderCreated(saved);
   }
-  ok(res, { order: saved, url: `${config.appUrl}/pedido/${order.publicCode}` }, created ? 201 : 200);
+  // whatsapp: whether the business wants the order link by WhatsApp too (its setting now, not the cart's copy).
+  ok(res, { order: saved, url: `${config.appUrl}/pedido/${order.publicCode}`, whatsapp: business.whatsappCheckout }, created ? 201 : 200);
 }));
 
 // Protected: the orders of the session user's business, newest first. Filters: status (comma list), since (ISO date)

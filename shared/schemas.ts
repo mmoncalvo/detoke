@@ -197,6 +197,7 @@ export const businessUpdateSchema = z
     minimumOrder: optionalMoney,
     deliveryRadiusKm: z.preprocess((v) => (v === '' || v === undefined ? null : v), z.coerce.number().min(0).max(100, 'Máximo 100 km').nullable()),
     paymentMethods: z.array(z.enum(PAYMENT_METHODS)).min(1, 'Elegí al menos un medio de pago'),
+    whatsappCheckout: z.boolean(),
   })
   .partial();
 

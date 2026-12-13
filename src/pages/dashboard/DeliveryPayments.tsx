@@ -6,6 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
 import { useAuth } from '@/context/AuthContext';
 import { useBusinessSaver } from '@/hooks/useBusinessSaver';
 import { useTitle } from '@/hooks/useTitle';
@@ -32,12 +33,13 @@ export default function DeliveryPayments() {
   const [deliveryFee, setDeliveryFee] = useState(String(business?.deliveryFee ?? ''));
   const [minimumOrder, setMinimumOrder] = useState(String(business?.minimumOrder ?? ''));
   const [deliveryRadiusKm, setDeliveryRadiusKm] = useState(String(business?.deliveryRadiusKm ?? ''));
+  const [whatsappCheckout, setWhatsappCheckout] = useState(business?.whatsappCheckout ?? false);
   const [busy, setBusy] = useState(false);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setBusy(true);
-    await save({ deliveryOptions: options, paymentMethods: payments, deliveryFee, minimumOrder, deliveryRadiusKm });
+    await save({ deliveryOptions: options, paymentMethods: payments, deliveryFee, minimumOrder, deliveryRadiusKm, whatsappCheckout });
     setBusy(false);
   };
 
@@ -66,6 +68,22 @@ export default function DeliveryPayments() {
           <CardDescription>Los clientes eligen uno al hacer el pedido.</CardDescription>
         </CardHeader>
         <CardContent><CheckList options={PAYMENT_METHODS} labels={PAYMENT_LABELS} value={payments} onChange={setPayments} /></CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader className="border-b">
+          <CardTitle className="font-display text-lg">Pedidos por WhatsApp</CardTitle>
+          <CardDescription>Los pedidos siempre llegan a tu panel.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="flex items-center justify-between gap-4">
+            <Label htmlFor="whatsapp-checkout" className="block cursor-pointer">
+              <span className="block text-sm font-medium">Recibir también por WhatsApp</span>
+              <span className="block text-sm font-normal text-muted-foreground">Al confirmar el pedido, al cliente se le abre WhatsApp con el link del pedido para enviártelo.</span>
+            </Label>
+            <Switch id="whatsapp-checkout" className="cursor-pointer" checked={whatsappCheckout} onCheckedChange={setWhatsappCheckout} />
+          </div>
+        </CardContent>
       </Card>
 
       <Button type="submit" size="lg" disabled={busy}>{busy && <Loader2 className="animate-spin" />} Guardar cambios</Button>

@@ -104,7 +104,7 @@ function RecentOrderCard({ order, onNavigate, repeat, repeating, removable, onRe
       </div>
       <div className="mt-2 flex flex-wrap gap-1">
         <Button asChild variant="ghost" size="sm" className="h-8 px-2"><Link to={`/pedido/${order.publicCode}`} onClick={onNavigate}><ChevronRight /> Ver pedido</Link></Button>
-        {order.status === 'pending' && <Button variant="ghost" size="sm" className="h-8 px-2" onClick={resend}><MessageCircle /> Reenviar por WhatsApp</Button>}
+        {order.status === 'pending' && order.whatsapp !== false && <Button variant="ghost" size="sm" className="h-8 px-2" onClick={resend}><MessageCircle /> Reenviar por WhatsApp</Button>}
         <Button variant="ghost" size="sm" className="h-8 px-2" disabled={repeating} onClick={() => repeat(order)}>{repeating ? <Loader2 className="animate-spin" /> : <RotateCcw />} Repetir pedido</Button>
         {removable && !isActive(order) && <Button variant="ghost" size="sm" className="h-8 px-2 text-muted-foreground" onClick={() => (onRemove ?? removeOne)(order)}><Trash2 /> Eliminar</Button>}
       </div>

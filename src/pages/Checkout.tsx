@@ -69,7 +69,7 @@ function SentCard({ order }: { order: RecentOrder }) {
       <p className="mt-1 text-sm text-muted-foreground">Pedido #{order.number} a {order.businessName} · {formatPrice(order.total)}. Te avisamos acá cuando lo confirmen.</p>
       <div className="mt-3 flex flex-wrap gap-2">
         <Button asChild size="sm"><Link to={`/pedido/${order.publicCode}`}><ExternalLink /> Ver estado</Link></Button>
-        <Button variant="ghost" size="sm" onClick={resend}><MessageCircle /> Reenviar por WhatsApp</Button>
+        {order.whatsapp !== false && <Button variant="ghost" size="sm" onClick={resend}><MessageCircle /> Reenviar por WhatsApp</Button>}
       </div>
     </section>
   );
@@ -102,12 +102,12 @@ function OrderCard({ group, customer, setCustomer, index, count, onSent }: { gro
     // A second click while the first is on its way does nothing.
     if (busy.current) return;
     busy.current = true;
-    // Opened now, in the click: opened after the server answers, Safari would block it.
-    const whatsapp = prepareWhatsAppTab();
+    // Only for businesses that take orders by WhatsApp. Opened now, in the click: opened after the server answers, Safari would block it.
+    const whatsapp = business.whatsappCheckout ? prepareWhatsAppTab() : null;
     setSending(true);
     requestId.current ??= newRequestId();
     try {
-      const { order, url } = await api<{ order: Order; url: string }>('/orders', {
+      const { order, url, whatsapp: byWhatsApp } = await api<{ order: Order; url: string; whatsapp: boolean }>('/orders', {
         method: 'POST',
         body: {
           clientRequestId: requestId.current,
@@ -122,17 +122,21 @@ function OrderCard({ group, customer, setCustomer, index, count, onSent }: { gro
         },
       });
       requestId.current = null;
-      const recent = toRecentOrder(order, business, url);
+      const recent = toRecentOrder(order, business, url, byWhatsApp);
       writeRecentOrders((list) => addRecentOrder(list, recent));
       // Where notifications are allowed and wanted, this browser hears about the order's status.
       if (notifications !== false) void syncPush(order.publicCode);
       // The order is out: only this business leaves the cart, the others stay as they were.
       removeBusiness(business.id);
       onSent(recent);
+      // The server has the business's current setting (the cart may hold an older copy).
       // Desktop: the tab opened in the click (WhatsApp Web); phone: this tab, so the app launches and Back returns here.
-      whatsapp.go(whatsappUrl(business.whatsapp, orderMessage(url)));
+      const link = whatsappUrl(business.whatsapp, orderMessage(url));
+      if (!byWhatsApp) whatsapp?.cancel();
+      else if (whatsapp) whatsapp.go(link);
+      else openWhatsApp(link);
     } catch (err) {
-      whatsapp.cancel();
+      whatsapp?.cancel();
       toast.error((err as Error).message);
     } finally {
       busy.current = false;
@@ -220,7 +224,7 @@ function OrderCard({ group, customer, setCustomer, index, count, onSent }: { gro
         )}
         {!status.isOpen && <p className="text-sm text-warning-foreground">Ahora está cerrado. Podés mandar el pedido y lo verán cuando abran.</p>}
 
-        <Button size="lg" className="w-full" disabled={missing > 0 || sending} onClick={send}>{sending ? <Loader2 className="animate-spin" /> : <MessageCircle />} {sending ? 'Enviando…' : count > 1 ? `Enviar pedido a ${business.name}` : 'Enviar pedido por WhatsApp'}</Button>
+        <Button size="lg" className="w-full" disabled={missing > 0 || sending} onClick={send}>{sending ? <Loader2 className="animate-spin" /> : business.whatsappCheckout ? <MessageCircle /> : <CheckCircle2 />} {sending ? 'Enviando…' : count > 1 ? `Enviar pedido a ${business.name}` : business.whatsappCheckout ? 'Enviar pedido por WhatsApp' : 'Confirmar pedido'}</Button>
       </div>
     </section>
   );
@@ -271,7 +275,7 @@ export default function Checkout() {
       {many && (
         <div role="status" className="mt-4 rounded-2xl border-2 border-mustard bg-accent p-4 text-accent-foreground">
           <p className="flex items-center gap-2 font-semibold"><Store className="size-5 shrink-0" /> Tenés {groups.length} pedidos separados</p>
-          <p className="mt-1 text-sm">Cada negocio recibe su pedido por WhatsApp y se paga por separado. Enviá cada uno con su botón.</p>
+          <p className="mt-1 text-sm">Cada negocio recibe su pedido y se paga por separado. Enviá cada uno con su botón.</p>
           <ul className="mt-3 flex flex-wrap gap-2">
             {groups.map((g, i) => (
               <li key={g.business.id}>

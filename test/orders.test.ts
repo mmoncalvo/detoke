@@ -224,3 +224,14 @@ describe('realtime', () => {
     await expect(socket('token-invalido')).rejects.toThrow('Tu sesión venció');
   });
 });
+
+describe('WhatsApp checkout setting', () => {
+  it('tells the checkout whether the business takes orders by WhatsApp (off by default)', async () => {
+    expect((await request(app).post('/api/orders').send(orderBody({ items: [{ productId: pizza.id, quantity: 1 }] }))).body.data.whatsapp).toBe(false);
+    const on = await request(app).put('/api/businesses/me').set(auth(seller.token)).send({ whatsappCheckout: true });
+    expect(on.status).toBe(200);
+    expect(on.body.data.whatsappCheckout).toBe(true);
+    expect((await request(app).post('/api/orders').send(orderBody({ items: [{ productId: pizza.id, quantity: 1 }] }))).body.data.whatsapp).toBe(true);
+    await request(app).put('/api/businesses/me').set(auth(seller.token)).send({ whatsappCheckout: false });
+  });
+});
