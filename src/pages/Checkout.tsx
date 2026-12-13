@@ -85,7 +85,7 @@ function OrderCard({ group, customer, setCustomer, index, count, onSent }: { gro
   const { preference: notifications } = useNotificationPreference();
   const { business } = group;
   const { setQuantity, removeBusiness } = useCart();
-  const [method, setMethod] = useState<DeliveryOption>(business.deliveryOptions[0] ?? 'pickup');
+  const [method, setMethod] = useState<DeliveryOption>(() => (business.deliveryOptions.includes('delivery') ? 'delivery' : business.deliveryOptions[0] ?? 'pickup'));
   const [payment, setPayment] = useState<PaymentMethod>(business.paymentMethods[0] ?? 'cash');
   const [notes, setNotes] = useState('');
   // A field shows its error once the customer left it empty, not before they get to it.
@@ -170,10 +170,10 @@ function OrderCard({ group, customer, setCustomer, index, count, onSent }: { gro
           <span className="text-muted-foreground">Sin enviar</span>
         </div>
       )}
-      <header className="flex items-center gap-3 border-b p-4">
-        <SafeImage src={business.logo} alt="" className="size-11 rounded-lg" />
+      <header className={`flex items-center gap-3 border-b bg-primary/5 p-4 ${count > 1 ? '' : 'rounded-t-[14px]'}`}>
+        <SafeImage src={business.logo} alt="" className="size-11 rounded-lg ring-1 ring-border" />
         <div className="min-w-0 flex-1">
-          <Link to={`/negocio/${business.slug}`} className="block truncate font-semibold hover:underline">{business.name}</Link>
+          <Link to={`/negocio/${business.slug}`} className="block truncate font-display text-lg font-semibold hover:underline">{business.name}</Link>
           <p className="truncate text-xs text-muted-foreground">{status.label}</p>
         </div>
         <Button variant="ghost" size="icon" aria-label={`Quitar pedido a ${business.name}`} onClick={() => removeBusiness(business.id)}><Trash2 className="size-4" /></Button>
