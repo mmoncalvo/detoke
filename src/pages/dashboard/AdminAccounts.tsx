@@ -316,7 +316,9 @@ export default function AdminAccounts() {
                         {account.user.disabledAt && <Badge variant="danger">Cuenta deshabilitada</Badge>}
                       </div>
                     </TableCell>
-                    <TableCell className="hidden md:table-cell">{account.user.name}</TableCell>
+                    <TableCell className="hidden md:table-cell">
+                      <p className="max-w-36 truncate" title={account.user.name}>{account.user.name}</p>
+                    </TableCell>
                     <TableCell className="hidden text-muted-foreground lg:table-cell">{account.business?.category?.name ?? '—'}</TableCell>
                     <TableCell className="hidden text-right tabular-nums sm:table-cell">{account.productCount}</TableCell>
                     <TableCell className="hidden lg:table-cell">
