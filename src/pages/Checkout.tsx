@@ -170,7 +170,7 @@ function OrderCard({ group, customer, setCustomer, index, count, onSent }: { gro
           <span className="text-muted-foreground">Sin enviar</span>
         </div>
       )}
-      <header className={`flex items-center gap-3 border-b bg-primary/5 p-4 ${count > 1 ? '' : 'rounded-t-[14px]'}`}>
+      <header className={`flex items-center gap-3 border-b bg-primary/10 p-4 ${count > 1 ? '' : 'rounded-t-[14px]'}`}>
         <SafeImage src={business.logo} alt="" className="size-11 rounded-lg ring-1 ring-border" />
         <div className="min-w-0 flex-1">
           <Link to={`/negocio/${business.slug}`} className="block truncate font-display text-lg font-semibold hover:underline">{business.name}</Link>
