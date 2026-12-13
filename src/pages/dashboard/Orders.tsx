@@ -1,4 +1,4 @@
-import { Bell, BellOff, Bike, ChevronRight, Inbox, Store } from 'lucide-react';
+import { Bell, BellOff, Bike, ChevronRight, Inbox, SearchX, Store } from 'lucide-react';
 import { useCallback, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { PAYMENT_LABELS } from '@shared/business';
@@ -32,11 +32,19 @@ const TAB_LABELS: Record<OrderStatus | typeof ALL, string> = {
   cancelled: 'Cancelados',
 };
 
-const PERIODS: Record<string, { label: string; days: number | null }> = {
-  today: { label: 'Hoy', days: 0 },
-  week: { label: 'Últimos 7 días', days: 7 },
-  month: { label: 'Últimos 30 días', days: 30 },
-  all: { label: 'Todo', days: null },
+/** Plural status for the empty-tab title, e.g. "No hay pedidos confirmados". */
+const EMPTY_TAB_LABELS: Record<OrderStatus, string> = {
+  pending: 'nuevos',
+  confirmed: 'confirmados',
+  completed: 'finalizados',
+  cancelled: 'cancelados',
+};
+
+const PERIODS: Record<string, { label: string; phrase: string; days: number | null }> = {
+  today: { label: 'Hoy', phrase: ' hoy', days: 0 },
+  week: { label: 'Últimos 7 días', phrase: ' en los últimos 7 días', days: 7 },
+  month: { label: 'Últimos 30 días', phrase: ' en los últimos 30 días', days: 30 },
+  all: { label: 'Todo', phrase: '', days: null },
 };
 
 function since(days: number | null) {
@@ -91,7 +99,7 @@ export default function Orders() {
     next.delete(id);
     return next;
   }), []);
-  const days = (PERIODS[period] ?? PERIODS.week).days;
+  const { days, phrase } = PERIODS[period] ?? PERIODS.week;
 
   const from = useMemo(() => since(days), [days]);
   const { data: orders, setData, error, loading, reload } = useFetch<Order[]>(`/orders/mine${from ? `?since=${encodeURIComponent(from)}` : ''}`);
@@ -159,7 +167,12 @@ export default function Orders() {
       ) : (
         <>
           {shown.length === 0 ? (
-            <p className="text-sm text-muted-foreground">{status === 'pending' ? 'No hay pedidos nuevos.' : 'No hay pedidos en esta vista.'}</p>
+            <EmptyState
+              icon={SearchX}
+              title={`No hay pedidos ${EMPTY_TAB_LABELS[status as OrderStatus]}${phrase}`}
+              description="Probá con otra pestaña o cambiá el período. Los demás pedidos del período siguen abajo."
+              action={<Button variant="outline" onClick={() => setStatus(ALL)}>Ver todos</Button>}
+            />
           ) : (
             <div className="grid gap-3 lg:grid-cols-2">{shown.map((order) => <OrderCard key={order.id} order={order} onChange={upsert} fresh={fresh.has(order.id)} onSettled={settle} />)}</div>
           )}
