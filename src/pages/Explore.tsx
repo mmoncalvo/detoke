@@ -79,6 +79,17 @@ function ByNearness<T>({ items, nearCount, locality, notice, className, children
   );
 }
 
+/** The items shuffled once per key, then kept in that order (new items go last, at random). */
+function keepOrder<T extends { id: string }>(orders: Map<string, string[]>, key: string | null, items: T[]): T[] {
+  if (!key) return shuffle(items);
+  const known = orders.get(key);
+  const position = new Map((known ?? []).map((id, index) => [id, index]));
+  const kept = items.filter((item) => position.has(item.id)).sort((a, b) => position.get(a.id)! - position.get(b.id)!);
+  const result = [...kept, ...shuffle(items.filter((item) => !position.has(item.id)))];
+  orders.set(key, result.map((item) => item.id));
+  return result;
+}
+
 export default function Explore() {
   useTitle('Explorar');
   useLocationPrompt();
@@ -140,14 +151,20 @@ export default function Explore() {
     return q.toString();
   }, [tab, search, category, open, delivery, sale]);
 
-  const businesses = useFetch<Business[]>(tab === 'businesses' ? `/businesses?${query}` : null);
-  const products = useFetch<Product[]>(tab === 'products' ? `/products?${query}` : null);
+  // Each tab keeps its last request while the other one is shown, so switching tabs does not reload
+  // (nor reshuffle) the list the customer was looking at.
+  const paths = useRef<Record<'businesses' | 'products', string | null>>({ businesses: null, products: null });
+  paths.current[tab] = `/${tab}?${query}`;
+  const businesses = useFetch<Business[]>(paths.current.businesses);
+  const products = useFetch<Product[]>(paths.current.products);
 
   // With a zone: its businesses first, nearest next, and the rest under "Otras ciudades".
   const { location, openLocationDialog } = useCustomerLocation();
   // Random order on every load (stable while browsing the same results); a zone still puts its own first.
-  const shuffledBusinesses = useMemo(() => shuffle(businesses.data ?? []), [businesses.data]);
-  const shuffledProducts = useMemo(() => shuffle(products.data ?? []), [products.data]);
+  // The order is remembered per request, so coming back to the same results shows them as before.
+  const orders = useRef(new Map<string, string[]>());
+  const shuffledBusinesses = useMemo(() => keepOrder(orders.current, paths.current.businesses, businesses.data ?? []), [businesses.data]);
+  const shuffledProducts = useMemo(() => keepOrder(orders.current, paths.current.products, products.data ?? []), [products.data]);
   const sortedBusinesses = useMemo(() => sortByLocation(shuffledBusinesses, location, (b) => b), [shuffledBusinesses, location]);
   const sortedProducts = useMemo(() => sortByLocation(shuffledProducts, location, (p) => p.business), [shuffledProducts, location]);
   const nearCount = tab === 'businesses' ? sortedBusinesses.nearCount : sortedProducts.nearCount;
