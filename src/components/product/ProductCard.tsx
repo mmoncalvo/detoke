@@ -38,19 +38,20 @@ export function ProductCard({ product, business, showBusiness, onOpen }: { produ
           <h3 className="line-clamp-2 font-sans text-sm font-semibold leading-snug">{product.name}</h3>
         </button>
         {showBusiness && <Link to={`/negocio/${business.slug}`} className="mt-0.5 truncate text-xs text-muted-foreground hover:underline">{business.name}</Link>}
-        <div className="mt-auto flex min-h-14 flex-wrap items-center justify-between gap-x-2 gap-y-1.5 pt-2">
-          <ProductPrice product={product} className="shrink-0 text-[15px] flex-nowrap max-w-[70px] md:max-w-none" />
+        {/* Price and cart control always share one line; if the stepper doesn't fit, it overlaps the prices. */}
+        <div className="mt-auto flex min-h-14 items-center gap-2 pt-2">
+          <ProductPrice product={product} className="min-w-0 flex-1 flex-nowrap whitespace-nowrap text-[15px]" />
           {quantity === 0 && (
             <Button
               size="icon"
-              className="size-9 shrink-0"
+              className="relative z-10 size-9 shrink-0"
               aria-label={`Agregar ${product.name}`}
               onClick={() => { add(product, business); toast.success('Agregado a tu pedido', { description: product.name, duration: 1600 }); }}
             >
               <Plus className="size-5" />
             </Button>
           )}
-          {quantity > 0 && <div><QuantityStepper quantity={quantity} name={product.name} onChange={(q) => setQuantity(product.id, q)} /></div>}
+          {quantity > 0 && <div className="relative z-10 shrink-0 rounded-lg bg-card shadow-sm"><QuantityStepper quantity={quantity} name={product.name} onChange={(q) => setQuantity(product.id, q)} /></div>}
         </div>
       </div>
     </article>
