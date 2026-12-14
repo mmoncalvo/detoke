@@ -1,4 +1,4 @@
-import { AlertTriangle, CheckCircle2, ExternalLink, Loader2, MessageCircle, ShoppingBag, Store, Trash2 } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, ExternalLink, Loader2, MapPin, MessageCircle, ShoppingBag, Store, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import type { Order } from '@shared/orders';
 import { api } from '@/api';
@@ -25,6 +25,8 @@ import { readCustomer, writeCustomer, type CustomerDetails } from '@/lib/custome
 import { useNotificationPreference } from '@/hooks/usePush';
 import { syncPush } from '@/lib/push';
 import { useAuth } from '@/context/AuthContext';
+import { useCustomerLocation } from '@/context/LocationContext';
+import { findLocality, isOtherCity, placeZone } from '@shared/location';
 
 /** Orders sent in this tab, so their confirmation is still there when the customer comes back from WhatsApp. */
 const SENT_KEY = 'detoke.checkoutSent';
@@ -95,6 +97,10 @@ function OrderCard({ group, customer, setCustomer, index, count, onSent }: { gro
   const total = group.subtotal + shipping;
   const missing = method === 'delivery' && business.minimumOrder ? business.minimumOrder - group.subtotal : 0;
   const status = openStatus(business.hours);
+  // A business in another city than the customer's zone does not take the order: change the zone or remove it.
+  const { location, openLocationDialog } = useCustomerLocation();
+  const otherCity = isOtherCity(location, business);
+  const businessCity = otherCity ? findLocality(placeZone(business).localityId ?? '')?.name ?? business.city : null;
   const nameMissing = !customer.name.trim();
   const phoneMissing = !customer.phone.trim();
   const addressMissing = method === 'delivery' && !customer.address.trim();
@@ -116,7 +122,7 @@ function OrderCard({ group, customer, setCustomer, index, count, onSent }: { gro
       setTouched({ name: true, phone: true, address: true });
       return;
     }
-    if (missing > 0) return;
+    if (missing > 0 || otherCity) return;
     // A second click while the first is on its way does nothing.
     if (busy.current) return;
     busy.current = true;
@@ -241,9 +247,21 @@ function OrderCard({ group, customer, setCustomer, index, count, onSent }: { gro
         {missing > 0 && (
           <Alert variant="warning"><AlertTriangle /><AlertDescription>El pedido mínimo para delivery es {formatPrice(business.minimumOrder ?? 0)}. Te faltan {formatPrice(missing)}{business.deliveryOptions.includes('pickup') ? ', o podés retirarlo en el local' : ''}.</AlertDescription></Alert>
         )}
+        {otherCity && (
+          <Alert variant="warning" className="items-start">
+            <MapPin />
+            <AlertDescription className="space-y-3">
+              <p>{business.name} está en {businessCity ? <strong>{businessCity}</strong> : 'otra ciudad'}, fuera de tu zona (📍{location?.locality}). Para hacer el pedido, cambiá tu zona o quitá este comercio del carrito.</p>
+              <div className="flex flex-wrap gap-2">
+                <Button variant="outline" size="sm" className="cursor-pointer" onClick={openLocationDialog}>Cambiar zona</Button>
+                <Button variant="ghost" size="sm" className="cursor-pointer" onClick={() => removeBusiness(business.id)}><Trash2 /> Quitar del carrito</Button>
+              </div>
+            </AlertDescription>
+          </Alert>
+        )}
         {!status.isOpen && <p className="text-sm text-warning-foreground">Ahora está cerrado. Podés mandar el pedido y lo verán cuando abran.</p>}
 
-        <Button size="lg" className="w-full" disabled={blocked || missing > 0 || sending} aria-describedby={blocked ? `missing-${business.id}` : undefined} onClick={send}>{sending ? <Loader2 className="animate-spin" /> : business.whatsappCheckout ? <MessageCircle /> : <CheckCircle2 />} {sending ? 'Enviando…' : count > 1 ? `Enviar pedido a ${business.name}` : business.whatsappCheckout ? 'Enviar pedido por WhatsApp' : 'Confirmar pedido'}</Button>
+        <Button size="lg" className="w-full" disabled={blocked || missing > 0 || otherCity || sending} aria-describedby={blocked ? `missing-${business.id}` : undefined} onClick={send}>{sending ? <Loader2 className="animate-spin" /> : business.whatsappCheckout ? <MessageCircle /> : <CheckCircle2 />} {sending ? 'Enviando…' : count > 1 ? `Enviar pedido a ${business.name}` : business.whatsappCheckout ? 'Enviar pedido por WhatsApp' : 'Confirmar pedido'}</Button>
         {blocked && <p id={`missing-${business.id}`} className="-mt-2 text-center text-sm text-muted-foreground">Falta completar {missingFields}.</p>}
       </div>
     </section>

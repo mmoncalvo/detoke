@@ -48,8 +48,8 @@ export default function Home() {
   const { location } = useCustomerLocation();
 
   const { list, anyOpen, nearby } = useMemo(() => {
-    // With a zone, the businesses around it (if there are a few), nearest first.
-    const ranked = sortByLocation(businesses.data ?? [], location, (b) => b);
+    // Random order on every load; with a zone, the businesses around it (if there are a few), its own first (still at random), then the nearest.
+    const ranked = sortByLocation(shuffle(businesses.data ?? []), location, (b) => b);
     const nearby = !!location && ranked.nearCount >= 3;
     const all = nearby ? ranked.items.slice(0, ranked.nearCount) : ranked.items;
     const open = all.filter((b) => openStatus(b.hours).isOpen);

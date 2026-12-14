@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { businessZoneFields, distanceKm, findLocality, localityForPoint, locationLabel, nearestLocality, placeZone, sortByLocation, toCustomerLocation } from '../shared/location.js';
+import { businessZoneFields, distanceKm, findLocality, isOtherCity, localityForPoint, locationLabel, nearestLocality, placeZone, sortByLocation, toCustomerLocation } from '../shared/location.js';
 import { backfillBusinessZones } from '../server/services/businessZone.js';
 import { DEPARTMENTS, LOCALITIES } from '../shared/uruguay.js';
 import { initDb } from '../server/db.js';
@@ -27,6 +27,16 @@ describe('zone helpers', () => {
     expect(locationLabel({ locality: 'Montevideo', department: 'MO' })).toBe('Montevideo');
     expect(toCustomerLocation({ localityId: 'soriano-dolores', latitude: -33.5, longitude: -58.2, source: 'list' })).toMatchObject({ latitude: null, longitude: null });
     expect(toCustomerLocation({ localityId: 'nowhere', latitude: null, longitude: null, source: 'list' })).toBeNull();
+  });
+});
+
+describe('isOtherCity', () => {
+  const dolores = toCustomerLocation({ localityId: 'soriano-dolores', latitude: null, longitude: null, source: 'list' })!;
+  it('is another city only in another department and far away, and never without a zone or a known place', () => {
+    expect(isOtherCity(dolores, businessZoneFields('montevideo-montevideo'))).toBe(true);
+    expect(isOtherCity(dolores, businessZoneFields('soriano-dolores'))).toBe(false);
+    expect(isOtherCity(null, businessZoneFields('montevideo-montevideo'))).toBe(false);
+    expect(isOtherCity(dolores, {})).toBe(false);
   });
 });
 

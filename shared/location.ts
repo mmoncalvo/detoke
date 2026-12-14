@@ -146,6 +146,17 @@ export function nearness(location: CustomerLocation, place: Placeable): { tier: 
 }
 
 /**
+ * Whether a place is in another city for the customer: the "Otras ciudades" of Explorar (another department
+ * and farther than NEARBY_KM). False without a zone, or when where the place is is not known.
+ */
+export function isOtherCity(location: CustomerLocation | null | undefined, place: Placeable): boolean {
+  if (!location) return false;
+  const zone = placeZone(place);
+  if (!zone.localityId && !zone.department && !zone.point) return false;
+  return nearness(location, place).tier === 2;
+}
+
+/**
  * Items of the customer's locality first (in their current order), then nearby ones and then the rest,
  * each by distance (unknown places last). nearCount = how many come before "Otras ciudades".
  * Without a zone, the items stay as they are.

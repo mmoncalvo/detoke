@@ -339,7 +339,7 @@ export default function BusinessPage() {
                 </div>
               </div>
               {sections.length > 1 && (
-                <nav ref={tagsRef} aria-label="Categorías de productos" className="mt-2 flex gap-1.5 overflow-x-auto [scrollbar-width:none]">
+                <nav ref={tagsRef} aria-label="Categorías de productos" className="mt-3 flex gap-1.5 overflow-x-auto [scrollbar-width:none]">
                   {sections.map((s) => (
                     <a
                       key={s.id}

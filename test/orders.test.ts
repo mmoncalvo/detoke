@@ -8,6 +8,7 @@ import type { ClientToServerEvents, JoinResult, ServerToClientEvents } from '../
 import { initDb } from '../server/db.js';
 import { Business, Product, User } from '../server/models/index.js';
 import { signToken } from '../server/middleware/requireAuth.js';
+import { businessZoneFields } from '../shared/location.js';
 import { closeRealtime, initRealtime } from '../server/services/realtime.js';
 import { app, auth, createCategories, register, request } from './helpers.js';
 
@@ -235,5 +236,28 @@ describe('WhatsApp checkout setting', () => {
     expect(on.body.data.whatsappCheckout).toBe(true);
     expect((await request(app).post('/api/orders').send(orderBody({ items: [{ productId: pizza.id, quantity: 1 }] }))).body.data.whatsapp).toBe(true);
     await request(app).put('/api/businesses/me').set(auth(seller.token)).send({ whatsappCheckout: false });
+  });
+});
+
+describe('customer zone', () => {
+  it('rejects an order from an account whose zone is in another city, and takes it without a zone', async () => {
+    await Business.update(businessZoneFields('montevideo-montevideo'), { where: { id: seller.business.id } });
+    const res = await request(app).post('/api/auth/register/customer').send({ name: 'Zoe Zona', email: 'zona-pedidos@detoke.test', password: 'secreta123' });
+    const token = res.body.data.token as string;
+    const body = orderBody({ items: [{ productId: pizza.id, quantity: 1 }] });
+    const setZone = (localityId: string | null) => request(app).put('/api/auth/me/location').set(auth(token))
+      .send({ location: localityId ? { localityId, latitude: null, longitude: null, source: 'list' } : null });
+
+    await setZone('soriano-dolores');
+    const far = await request(app).post('/api/orders').set(auth(token)).send(body);
+    expect(far.status).toBe(409);
+    expect(far.body.error ?? far.body.message).toMatch(/otra ciudad/);
+
+    await setZone('montevideo-montevideo');
+    expect((await request(app).post('/api/orders').set(auth(token)).send(body)).status).toBe(201);
+    await setZone(null);
+    expect((await request(app).post('/api/orders').set(auth(token)).send(body)).status).toBe(201);
+    // A guest's zone stays in their browser: the server takes the order.
+    expect((await request(app).post('/api/orders').send(body)).status).toBe(201);
   });
 });

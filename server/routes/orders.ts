@@ -13,6 +13,7 @@ import { emitOrderCreated, emitOrderUpdated } from '../services/realtime.js';
 import { ok } from '../services/response.js';
 import { formatMoney } from '../services/money.js';
 import { isMembershipVisible } from '../../shared/membership.js';
+import { isOtherCity } from '../../shared/location.js';
 
 export const orderRoutes = Router();
 
@@ -29,6 +30,10 @@ orderRoutes.post('/', limit, asyncHandler(async (req, res) => {
   if (!business) throw new HttpError(404, 'No encontramos ese negocio');
   if (!business.isActive || !isMembershipVisible(business.membershipPaidUntil)) throw new HttpError(409, 'Este negocio no está disponible por ahora y no recibe pedidos');
   if (buyer && business.ownerId === buyer.id) throw new HttpError(400, 'No podés hacerle un pedido a tu propio negocio');
+  // Only the account's zone is known here (a guest's stays in their browser, where the checkout checks it).
+  if (buyer?.location && isOtherCity(buyer.location, business)) {
+    throw new HttpError(409, `Este negocio está en otra ciudad, fuera de tu zona (${buyer.location.locality}). Cambiá tu zona o quitalo del carrito`);
+  }
   if (!business.deliveryOptions.includes(data.fulfillment)) throw new HttpError(400, data.fulfillment === 'delivery' ? 'Este negocio no hace delivery' : 'Este negocio no tiene retiro en el local');
   if (!business.paymentMethods.includes(data.paymentMethod)) throw new HttpError(400, 'Este negocio no acepta ese medio de pago');
 
