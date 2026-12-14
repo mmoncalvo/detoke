@@ -38,7 +38,7 @@ export function ProductCard({ product, business, showBusiness, onOpen }: { produ
           <h3 className="line-clamp-2 font-sans text-sm font-semibold leading-snug">{product.name}</h3>
         </button>
         {showBusiness && <Link to={`/negocio/${business.slug}`} className="mt-0.5 truncate text-xs text-muted-foreground hover:underline">{business.name}</Link>}
-        <div className="mt-auto flex min-h-14 flex-nowrap items-center justify-between gap-x-2 gap-y-1.5 pt-2">
+        <div className="mt-auto flex min-h-14 flex-wrap items-center justify-between gap-x-2 gap-y-1.5 pt-2">
           <ProductPrice product={product} className="shrink-0 text-[15px] flex-nowrap" />
           {quantity === 0 && (
             <Button
