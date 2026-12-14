@@ -172,6 +172,14 @@ export default function Explore() {
   const results = tab === 'businesses' ? businesses : products;
   const count = results.data?.length ?? 0;
   const noun = (n: number) => (tab === 'businesses' ? (n === 1 ? 'negocio' : 'negocios') : n === 1 ? 'producto' : 'productos');
+  // Each tab remembers its own category; the other filters already live apart in the URL (open and
+  // delivery for businesses, sale for products) and the search is shared.
+  const categories = useRef<Record<'businesses' | 'products', string>>({ businesses: '', products: '' });
+  const switchTab = (next: 'businesses' | 'products') => {
+    if (next === tab) return;
+    categories.current[tab] = category;
+    update({ tab: next === 'products' ? next : null, category: categories.current[next] || null });
+  };
   // Tapping the active category chip clears it, falling back to "Todos".
   const toggleCategory = (slug: string) => update({ category: category === slug ? null : slug });
 
@@ -191,7 +199,7 @@ export default function Explore() {
       <h1 className="text-3xl font-bold sm:text-4xl">Explorar</h1>
 
       <div className="mt-5 flex flex-col gap-4 md:flex-row md:items-center bg-card p-2 rounded-xl">
-        <Tabs value={tab} onValueChange={(value) => update({ tab: value === 'products' ? 'products' : null, category: null })}>
+        <Tabs value={tab} onValueChange={(value) => switchTab(value === 'products' ? 'products' : 'businesses')}>
           <TabsList className='size-full gap-2 min-h-10'>
             <TabsTrigger className='size-full' value="businesses">Negocios</TabsTrigger>
             <TabsTrigger className='size-full' value="products">Productos</TabsTrigger>
